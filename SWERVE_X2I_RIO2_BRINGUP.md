@@ -64,10 +64,10 @@ All swerve devices sit on `CANConstants.kSwerveCanBus` (`CANBus.roboRIO()` by de
 
 ## 3. Selecting the Swerve X2i Gear Kit & Pinion
 
-Open `Constants.java` and set `ModuleConstants.kDriveRatio` to match the physical WCP Swerve X2i gear kit and motor pinion installed on the robot (currently set to **`SwerveX2iDriveRatio.X2_11T`**):
+Open `Constants.java` and set `ModuleConstants.kDriveRatio` to match the physical WCP Swerve X2i gear kit and motor pinion installed on the robot (currently set to **`SwerveX2iDriveRatio.X2_12T`**):
 
 ```java
-public static final SwerveX2iDriveRatio kDriveRatio = SwerveX2iDriveRatio.X2_11T;
+public static final SwerveX2iDriveRatio kDriveRatio = SwerveX2iDriveRatio.X2_12T;
 ```
 
 Formula: `(54 / pinionTeeth) * (stage2Driven / stage2Driving) * (45 / 15)` with 4.0" wheels. Steering reduction is fixed at **`12.1:1`** across all Swerve X2i configs.
@@ -78,8 +78,8 @@ Formula: `(54 / pinionTeeth) * (stage2Driven / stage2Driving) * (45 / 15)` with 
 | `X1_11T` | 18T / 38T | 11T | 6.9761:1 | 4.58 m/s (15.01 ft/s) | 4.42 m/s |
 | `X1_12T` | 18T / 38T | 12T | 6.3947:1 | 4.99 m/s (16.38 ft/s) | 4.83 m/s |
 | `X2_10T` | 16T / 38T | 10T | 6.8211:1 | 4.68 m/s (15.35 ft/s) | 4.52 m/s |
-| `X2_11T` *(default)* | 16T / 38T | 11T | 6.2010:1 | 5.15 m/s (16.89 ft/s) | 4.98 m/s |
-| `X2_12T` | 16T / 38T | 12T | 5.6842:1 | 5.62 m/s (18.42 ft/s) | 5.43 m/s |
+| `X2_11T` | 16T / 38T | 11T | 6.2010:1 | 5.15 m/s (16.89 ft/s) | 4.98 m/s |
+| `X2_12T` *(default)* | 16T / 38T | 12T | 5.6842:1 | 5.62 m/s (18.42 ft/s) | 5.43 m/s |
 | `X3_10T` | 16T / 40T | 10T | 6.4800:1 | 4.93 m/s (16.16 ft/s) | 4.76 m/s |
 | `X3_11T` | 16T / 40T | 11T | 5.8909:1 | 5.42 m/s (17.78 ft/s) | 5.24 m/s |
 | `X3_12T` | 16T / 40T | 12T | 5.4000:1 | 5.91 m/s (19.39 ft/s) | 5.71 m/s |
@@ -189,5 +189,5 @@ Once driving reliably on the floor:
    - Command 90° and 180° step changes in steering angle and log azimuth setpoint vs. measurement.
    - Tune `ModuleConstants.kTurningP` (default `50.0`), `kTurningD` (default `0.5`), and `kTurningS` (default `0.10`) for snappy convergence with minimal overshoot and no audible buzz.
 4. **Restore Competition Limits**:
-   - After validating steering, odometry, and driver control, restore `DriveConstants.kMaxSpeedMetersPerSecond` to your desired competition cap (e.g., `4.8` m/s for `X2_11T`).
+   - After validating steering, odometry, and driver control, restore `DriveConstants.kMaxSpeedMetersPerSecond` to your desired competition cap (e.g., `4.8`–`5.2` m/s for `X2_12T`).
    - Re-verify current limits (`kDrivingStatorCurrentLimitAmps`: `80.0 A` free / `100.0 A` Pro; `kTurningStatorCurrentLimitAmps`: `40.0 A` free / `50.0 A` Pro; `kDrivingSupplyCurrentLimitAmps = 60.0` / `40.0` A after `0.5` s) against PDH breaker trip logs during sustained defense/pushing tests.

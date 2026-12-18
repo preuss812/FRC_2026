@@ -357,7 +357,7 @@ public final class Constants {
     // DriveConstants and ModuleConstants configured for WestCoast Products (WCP)
     // Swerve X2i modules powered by CTRE Kraken X60 (TalonFX) motors and CTRE CANcoders.
     public static final class DriveConstants {
-        public static final double kMaxSpeedMetersPerSecond = 4.8; // Safe teleop cap (X2 11T Kraken X60 free speed is ~5.15 m/s; lower to ~1.5 for lab testing)
+        public static final double kMaxSpeedMetersPerSecond = 4.8; // Safe teleop cap (X2 12T Kraken X60 free speed is ~5.62 m/s; lower to ~1.5 for lab testing)
         public static final double kMaxAngularSpeed = 3 * Math.PI; // radians per second
     
         public static final double kDirectionSlewRate = 1.2; // radians per second
@@ -561,7 +561,7 @@ public final class Constants {
         }
 
         // Select the gear kit and pinion installed on your WCP Swerve X2i modules.
-        public static final SwerveX2iDriveRatio kDriveRatio = SwerveX2iDriveRatio.X2_11T;
+        public static final SwerveX2iDriveRatio kDriveRatio = SwerveX2iDriveRatio.X2_12T;
 
         // Swerve X2i physical dimensions & gear reductions
         public static final double kWheelDiameterMeters = Units.inchesToMeters(4.0); // WCP Swerve X2i 4" x 2" wheel
