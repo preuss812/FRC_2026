@@ -26,30 +26,38 @@ import frc.utils.ModifiedSlewRateLimiter;
 
 
 public class DriveSubsystemSRX extends SubsystemBase {
-  // Create MAXSRXSwerveModules
-  private final MAXSRXSwerveModule m_frontLeft = new MAXSRXSwerveModule(
+  // Create SwerveX2iModules (WCP Swerve X2i + Kraken X60 + CANcoder)
+  private final SwerveX2iModule m_frontLeft = new SwerveX2iModule(
       DriveConstants.kFrontLeftDrivingCanId,
       DriveConstants.kFrontLeftTurningCanId,
       DriveConstants.kFrontLeftTurningEncoderCanId,
-      DriveConstants.kFrontLeftChassisAngularOffset);
+      DriveConstants.kFrontLeftChassisAngularOffset,
+      DriveConstants.kFrontLeftEncoderOffsetRotations,
+      DriveConstants.kFrontLeftDriveInverted);
 
-  private final MAXSRXSwerveModule m_frontRight = new MAXSRXSwerveModule(
+  private final SwerveX2iModule m_frontRight = new SwerveX2iModule(
       DriveConstants.kFrontRightDrivingCanId,
       DriveConstants.kFrontRightTurningCanId,
       DriveConstants.kFrontRightTurningEncoderCanId,
-      DriveConstants.kFrontRightChassisAngularOffset);
+      DriveConstants.kFrontRightChassisAngularOffset,
+      DriveConstants.kFrontRightEncoderOffsetRotations,
+      DriveConstants.kFrontRightDriveInverted);
 
-  private final MAXSRXSwerveModule m_rearLeft = new MAXSRXSwerveModule(
+  private final SwerveX2iModule m_rearLeft = new SwerveX2iModule(
       DriveConstants.kRearLeftDrivingCanId,
       DriveConstants.kRearLeftTurningCanId,
       DriveConstants.kRearLeftTurningEncoderCanId,
-      DriveConstants.kBackLeftChassisAngularOffset);
+      DriveConstants.kBackLeftChassisAngularOffset,
+      DriveConstants.kRearLeftEncoderOffsetRotations,
+      DriveConstants.kRearLeftDriveInverted);
 
-  private final MAXSRXSwerveModule m_rearRight = new MAXSRXSwerveModule(
+  private final SwerveX2iModule m_rearRight = new SwerveX2iModule(
       DriveConstants.kRearRightDrivingCanId,
       DriveConstants.kRearRightTurningCanId,
       DriveConstants.kRearRightTurningEncoderCanId,
-      DriveConstants.kBackRightChassisAngularOffset);
+      DriveConstants.kBackRightChassisAngularOffset,
+      DriveConstants.kRearRightEncoderOffsetRotations,
+      DriveConstants.kRearRightDriveInverted);
 
   // The gyro sensor
   public final AHRSInvertable m_gyro = new AHRSInvertable(SerialPort.Port.kUSB1).setInverted(true);
@@ -165,6 +173,12 @@ public class DriveSubsystemSRX extends SubsystemBase {
 
   @Override
   public void periodic() {
+    // Refresh cached Phoenix 6 status signals before reading module positions for odometry.
+    m_frontLeft.refreshSignals();
+    m_frontRight.refreshSignals();
+    m_rearLeft.refreshSignals();
+    m_rearRight.refreshSignals();
+
     // Update the odometry in the periodic block
     if (debug) {
       SmartDashboard.putNumber("gyro_angle", m_gyro.getDegrees());

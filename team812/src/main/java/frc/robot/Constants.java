@@ -7,7 +7,10 @@
 
 package frc.robot;
 
-import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
+import com.ctre.phoenix6.CANBus;
+import com.ctre.phoenix6.signals.InvertedValue;
+import com.ctre.phoenix6.signals.NeutralModeValue;
+import com.ctre.phoenix6.signals.SensorDirectionValue;
 
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
@@ -27,7 +30,39 @@ import edu.wpi.first.math.util.Units;
  * constants are needed, to reduce verbosity.
  */
 public final class Constants {
+    /**
+     * roboRIO 2.0 platform configuration constants.
+     */
+    public static final class RioConstants {
+        // roboRIO 2.0 supports software-configurable Stage 2 brownout voltage (default is 6.75V).
+        // Lowering to 6.3V prevents premature brownouts during Kraken X60 swerve acceleration peaks
+        // while remaining safely above Stage 3 reboot voltage (~4.5V).
+        public static final double kBrownoutVoltage = 6.3;
+
+        // Enable WPILib DataLogManager logging to the roboRIO 2 microSD card (NetworkTables + DS data).
+        public static final boolean kEnableDataLogging = true;
+
+        // Phoenix 6 status signal update rate (Hz) on the roboRIO 2 built-in 1 Mbps CAN bus.
+        // 100 Hz provides 2x oversampling over the 50 Hz (20 ms) TimedRobot loop without saturating CAN.
+        public static final double kSwerveStatusSignalFrequencyHz = 100.0;
+
+        // Set to true ONLY after purchasing and activating Phoenix Pro licenses on all 8 Kraken X60s
+        // and 4 CANcoders in Phoenix Tuner X.
+        // - false (default / unupgraded free Phoenix 6): non-FOC VelocityVoltage + PositionVoltage + RemoteCANcoder
+        // - true  (upgraded Phoenix Pro): enables Kraken X60 FOC (+32% stall torque: 9.37 vs 7.09 N*m),
+        //         FusedCANcoder on steer, and higher FOC stator/torque current limits.
+        public static final boolean kUsePhoenixPro = false;
+
+        // Only used when kUsePhoenixPro is true:
+        // - false: FOC VelocityVoltage (same Voltage-based PID units, easiest plug-and-play upgrade)
+        // - true:  VelocityTorqueCurrentFOC (direct Amp-based torque control for maximum acceleration response)
+        public static final boolean kUseTorqueCurrentFOC = false;
+    }
+
     public static final class CANConstants {
+        // roboRIO 2 built-in CAN bus ("rio"). Change to new CANBus("canivore") if a CANivore is added.
+        public static final CANBus kSwerveCanBus = CANBus.roboRIO();
+
         public static final int kSwerveRightRearRotate = 23;
         public static final int kSwerveRightRearDrive = 24;
         public static final int kSwerveRightRearCANCoder = 34;
@@ -319,11 +354,10 @@ public final class Constants {
 
     }
 
-    // The constants in DriveConstants and ModuleConstants are from 
-    // https://github.com/REVrobotics/MAXSwerve-Java-Template/blob/main/src/main/java/frc/robot/subsystems/MAXSwerveModule.java
-    // Which is where I sourced the MAXSwerve template - dph - 2024-01-12
+    // DriveConstants and ModuleConstants configured for WestCoast Products (WCP)
+    // Swerve X2i modules powered by CTRE Kraken X60 (TalonFX) motors and CTRE CANcoders.
     public static final class DriveConstants {
-        public static final double kMaxSpeedMetersPerSecond = 4.5; //4.5; 1.0 in the lab // Limit how violently swerve works
+        public static final double kMaxSpeedMetersPerSecond = 4.8; // Safe teleop cap (X2 11T Kraken X60 free speed is ~5.15 m/s; lower to ~1.5 for lab testing)
         public static final double kMaxAngularSpeed = 3 * Math.PI; // radians per second
     
         public static final double kDirectionSlewRate = 1.2; // radians per second
@@ -354,13 +388,32 @@ public final class Constants {
             new Translation2d(-kWheelBase / 2, kTrackWidth / 2),
             new Translation2d(-kWheelBase / 2, -kTrackWidth / 2));
 
-        // Angular offsets of the modules relative to the chassis in radians
-        public static final double kFrontLeftChassisAngularOffset =0;// -Math.PI / 4;
-        public static final double kFrontRightChassisAngularOffset = 0;//Math.PI / 4;
-        public static final double kBackLeftChassisAngularOffset = 0;//5 * Math.PI / 4;
-        public static final double kBackRightChassisAngularOffset =0;// 3 * Math.PI / 4;
+        // Angular offsets of the modules relative to the chassis in radians (keep 0 when using CANcoder magnet offsets below)
+        public static final double kFrontLeftChassisAngularOffset = 0.0;
+        public static final double kFrontRightChassisAngularOffset = 0.0;
+        public static final double kBackLeftChassisAngularOffset = 0.0;
+        public static final double kBackRightChassisAngularOffset = 0.0;
+
+        // CANcoder absolute magnet offsets in rotations [-0.5, 0.5).
+        // Bring-up procedure: align all 4 Swerve X2i wheels straight forward (bevel gears consistently oriented),
+        // read each CANcoder's raw AbsolutePosition in Phoenix Tuner X, and enter the negated value here.
+        public static final double kFrontLeftEncoderOffsetRotations = 0.0;
+        public static final double kFrontRightEncoderOffsetRotations = 0.0;
+        public static final double kRearLeftEncoderOffsetRotations = 0.0;
+        public static final double kRearRightEncoderOffsetRotations = 0.0;
+
+        // Per-module drive motor inversions (Swerve X2i has inverted drive motors; verify on blocks during bring-up).
+        // Typically left and right modules are mirrored if bevel gears face inward/outward symmetrically.
+        public static final InvertedValue kFrontLeftDriveInverted = InvertedValue.CounterClockwise_Positive;
+        public static final InvertedValue kFrontRightDriveInverted = InvertedValue.Clockwise_Positive;
+        public static final InvertedValue kRearLeftDriveInverted = InvertedValue.CounterClockwise_Positive;
+        public static final InvertedValue kRearRightDriveInverted = InvertedValue.Clockwise_Positive;
+
+        // Swerve X2i steering motor & CANcoder directions (positive must rotate the wheel CCW when viewed from above).
+        public static final InvertedValue kTurningMotorInverted = InvertedValue.Clockwise_Positive;
+        public static final SensorDirectionValue kCancoderSensorDirection = SensorDirectionValue.CounterClockwise_Positive;
     
-        // SPARK MAX CAN IDs
+        // Kraken X60 (TalonFX) & CANcoder CAN IDs
         public static final int kFrontLeftDrivingCanId = CANConstants.kSwerveLeftFrontDrive;
         public static final int kRearLeftDrivingCanId = CANConstants.kSwerveLeftRearDrive;
         public static final int kFrontRightDrivingCanId = CANConstants.kSwerveRightFrontDrive;
@@ -477,56 +530,104 @@ public final class Constants {
         }
     }
 
+    /**
+     * WestCoast Products (WCP) Swerve X2i module constants with CTRE Kraken X60 (TalonFX) motors
+     * and on-axis CTRE CANcoders.
+     */
     public static final class ModuleConstants {
-        // The MAXSwerve module can be configured with one of three pinion gears: 12T, 13T, or 14T.
-        // This changes the drive speed of the module (a pinion gear with more teeth will result in a
-        // robot that drives faster).
-        public static final int kDrivingMotorPinionTeeth = 14;
-    
-        // Invert the turning encoder, since the output shaft rotates in the opposite direction of
-        // the steering motor in the MAXSwerve Module.
-        public static final boolean kTurningEncoderInverted = true;
-    
-        // Calculations required for driving motor conversion factors and feed forward
-        public static final double kDrivingMotorFreeSpeedRps = NeoMotorConstants.kFreeSpeedRpm / 60;
-        public static final double kWheelDiameterMeters = Units.inchesToMeters(4.0); // wheels 4" x 1.5"
-        public static final double kWheelCircumferenceMeters = kWheelDiameterMeters * Math.PI;
-        // 45 teeth on the wheel's bevel gear, 22 teeth on the first-stage spur gear, 15 teeth on the bevel pinion
-        public static final double kDrivingMotorReduction = 8.14; //(45.0 * 22) / (kDrivingMotorPinionTeeth * 15);
-        public static final double kDriveWheelFreeSpeedRps = (kDrivingMotorFreeSpeedRps * kWheelCircumferenceMeters)
-            / kDrivingMotorReduction;
-    
-        public static final double kDrivingEncoderPositionFactor = (kWheelDiameterMeters * Math.PI)
-            / kDrivingMotorReduction; // meters
-        public static final double kDrivingEncoderVelocityFactor = ((kWheelDiameterMeters * Math.PI)
-            / kDrivingMotorReduction) / 60.0; // meters per second
-    
-        public static final double kTurningEncoderPositionFactor = (2 * Math.PI); // radians
-        public static final double kTurningEncoderVelocityFactor = (2 * Math.PI) / 60.0; // radians per second
-    
-        public static final double kTurningEncoderPositionPIDMinInput = 0; // radians
-        public static final double kTurningEncoderPositionPIDMaxInput = kTurningEncoderPositionFactor; // radians
-        public static final double kTurningSRXEncoderPositionPIDMaxInput = kTurningEncoderPositionFactor; // rotations
+        /**
+         * Official WCP Swerve X2 / X2i drive gear ratio kits (X1-X4) paired with 10T, 11T, or 12T motor pinions.
+         * Formula: (54 / pinionTeeth) * (stage2Driven / stage2Driving) * (45 / 15)
+         */
+        public enum SwerveX2iDriveRatio {
+            X1_10T((54.0 / 10.0) * (18.0 / 38.0) * (45.0 / 15.0)), // 7.67:1 (~4.16 m/s @ 6000 RPM)
+            X1_11T((54.0 / 11.0) * (18.0 / 38.0) * (45.0 / 15.0)), // 6.98:1 (~4.57 m/s @ 6000 RPM)
+            X1_12T((54.0 / 12.0) * (18.0 / 38.0) * (45.0 / 15.0)), // 6.39:1 (~4.99 m/s @ 6000 RPM)
+            X2_10T((54.0 / 10.0) * (16.0 / 38.0) * (45.0 / 15.0)), // 6.82:1 (~4.68 m/s @ 6000 RPM)
+            X2_11T((54.0 / 11.0) * (16.0 / 38.0) * (45.0 / 15.0)), // 6.20:1 (~5.15 m/s @ 6000 RPM)
+            X2_12T((54.0 / 12.0) * (16.0 / 38.0) * (45.0 / 15.0)), // 5.68:1 (~5.62 m/s @ 6000 RPM)
+            X3_10T((54.0 / 10.0) * (16.0 / 40.0) * (45.0 / 15.0)), // 6.48:1 (~4.93 m/s @ 6000 RPM)
+            X3_11T((54.0 / 11.0) * (16.0 / 40.0) * (45.0 / 15.0)), // 5.89:1 (~5.42 m/s @ 6000 RPM)
+            X3_12T((54.0 / 12.0) * (16.0 / 40.0) * (45.0 / 15.0)), // 5.40:1 (~5.91 m/s @ 6000 RPM)
+            X4_10T((54.0 / 10.0) * (14.0 / 40.0) * (45.0 / 15.0)), // 5.67:1 (~5.63 m/s @ 6000 RPM)
+            X4_11T((54.0 / 11.0) * (14.0 / 40.0) * (45.0 / 15.0)), // 5.15:1 (~6.19 m/s @ 6000 RPM)
+            X4_12T((54.0 / 12.0) * (14.0 / 40.0) * (45.0 / 15.0)); // 4.73:1 (~6.75 m/s @ 6000 RPM)
 
-        public static final double kDrivingP = 0.04;
-        public static final double kDrivingI = 0;
-        public static final double kDrivingD = 0;
-        public static final double kDrivingFF = 12.0 / kDriveWheelFreeSpeedRps;
-        public static final double kDrivingMinOutput = -1;
-        public static final double kDrivingMaxOutput = 1;
-    
-        public static final double kTurningP = 0.3;
-        public static final double kTurningI = 0;
-        public static final double kTurningD = 0;
-        public static final double kTurningFF = 0;
-        public static final double kTurningMinOutput = -1;
-        public static final double kTurningMaxOutput = 1;
-    
-        public static final IdleMode kDrivingMotorIdleMode = IdleMode.kBrake;
-        public static final IdleMode kTurningMotorIdleMode = IdleMode.kBrake;
-    
-        public static final int kDrivingMotorCurrentLimit = 50; // amps
-        public static final int kTurningMotorCurrentLimit = 20; // amps
+            public final double gearRatio;
+
+            SwerveX2iDriveRatio(double gearRatio) {
+                this.gearRatio = gearRatio;
+            }
+        }
+
+        // Select the gear kit and pinion installed on your WCP Swerve X2i modules.
+        public static final SwerveX2iDriveRatio kDriveRatio = SwerveX2iDriveRatio.X2_11T;
+
+        // Swerve X2i physical dimensions & gear reductions
+        public static final double kWheelDiameterMeters = Units.inchesToMeters(4.0); // WCP Swerve X2i 4" x 2" wheel
+        public static final double kWheelCircumferenceMeters = kWheelDiameterMeters * Math.PI;
+        public static final double kDrivingMotorReduction = kDriveRatio.gearRatio;
+        public static final double kTurningMotorReduction = 12.1; // Constant 12.1:1 across all Swerve X2/X2i configs (10T pinion)
+
+        // Kraken X60 free speed calculations
+        public static final double kDrivingMotorFreeSpeedRps = RioConstants.kUsePhoenixPro
+            ? KrakenX60Constants.kFreeSpeedRpsFOC
+            : KrakenX60Constants.kFreeSpeedRps;
+        public static final double kDriveWheelFreeSpeedRps = kDrivingMotorFreeSpeedRps / kDrivingMotorReduction;
+        public static final double kDriveWheelFreeSpeedMetersPerSecond = kDriveWheelFreeSpeedRps * kWheelCircumferenceMeters;
+
+        // Drive Kraken X60 Slot 0 gains for Voltage control (used for free non-FOC and Pro FOC VelocityVoltage).
+        // Units: kS in Volts, kV in Volts / (wheel rot/s), kA in Volts / (wheel rot/s^2), kP in Volts / (wheel rot/s error).
+        public static final double kDrivingS = 0.15;
+        public static final double kDrivingV = 12.0 / kDriveWheelFreeSpeedRps;
+        public static final double kDrivingA = 0.0;
+        public static final double kDrivingP = 0.15;
+        public static final double kDrivingI = 0.0;
+        public static final double kDrivingD = 0.0;
+
+        // Drive Kraken X60 Slot 0 gains for Phoenix Pro VelocityTorqueCurrentFOC (used only when
+        // RioConstants.kUsePhoenixPro && RioConstants.kUseTorqueCurrentFOC are both true).
+        // Units: kS in Amps, kV in Amps / (wheel rot/s), kP in Amps / (wheel rot/s error).
+        public static final double kDrivingTorqueFOC_S = 5.0;
+        public static final double kDrivingTorqueFOC_V = 0.12;
+        public static final double kDrivingTorqueFOC_A = 0.0;
+        public static final double kDrivingTorqueFOC_P = 6.0;
+        public static final double kDrivingTorqueFOC_I = 0.0;
+        public static final double kDrivingTorqueFOC_D = 0.0;
+
+        // Steer Kraken X60 Slot 0 gains for Phoenix 6 PositionVoltage (SensorToMechanismRatio = 1.0, ContinuousWrap = true).
+        // Units: kS in Volts, kP in Volts / azimuth rotation error, kD in Volts / (azimuth rot/s).
+        public static final double kTurningS = 0.10;
+        public static final double kTurningP = 50.0;
+        public static final double kTurningI = 0.0;
+        public static final double kTurningD = 0.5;
+
+        // Steer Kraken X60 Slot 0 gains for Phoenix Pro PositionTorqueCurrentFOC (used when
+        // RioConstants.kUsePhoenixPro && RioConstants.kUseTorqueCurrentFOC are both true).
+        // Units: kS in Amps, kP in Amps / azimuth rotation error, kD in Amps / (azimuth rot/s).
+        public static final double kTurningTorqueFOC_S = 3.0;
+        public static final double kTurningTorqueFOC_P = 250.0;
+        public static final double kTurningTorqueFOC_I = 0.0;
+        public static final double kTurningTorqueFOC_D = 12.0;
+
+        // Neutral modes
+        public static final NeutralModeValue kDrivingMotorNeutralMode = NeutralModeValue.Brake;
+        public static final NeutralModeValue kTurningMotorNeutralMode = NeutralModeValue.Brake;
+
+        // Phoenix 6 Current Limits (Stator limits wheel slip & voltage sag; Supply limits protect 40A PDH breakers & roboRIO 2).
+        // Phoenix Pro FOC unlocks higher peak stator/torque current safely while still respecting the 40A continuous supply limit.
+        public static final double kDrivingStatorCurrentLimitAmps = RioConstants.kUsePhoenixPro ? 100.0 : 80.0;
+        public static final double kDrivingPeakTorqueCurrentAmps = 100.0; // Used when Phoenix Pro TorqueCurrentFOC is active
+        public static final double kDrivingSupplyCurrentLimitAmps = 60.0;
+        public static final double kDrivingSupplyCurrentLowerLimitAmps = 40.0;
+        public static final double kDrivingSupplyCurrentLowerTimeSeconds = 0.5;
+
+        public static final double kTurningStatorCurrentLimitAmps = RioConstants.kUsePhoenixPro ? 50.0 : 40.0;
+        public static final double kTurningPeakTorqueCurrentAmps = 50.0; // Used when Phoenix Pro TorqueCurrentFOC is active
+        public static final double kTurningSupplyCurrentLimitAmps = 30.0;
+
+        // Threshold below which small steering commands are held steady to avoid jitter when stationary (m/s)
+        public static final double kMinDriveSpeedForSteeringMps = 0.01;
       }
 
       public static final class AutoConstants {
@@ -551,6 +652,17 @@ public final class Constants {
         public static final int kDoNothing = 2;
       }
     
+      public static final class KrakenX60Constants {
+        public static final double kFreeSpeedRpm = 6000.0;
+        public static final double kFreeSpeedRpmFOC = 5800.0;
+        public static final double kFreeSpeedRps = kFreeSpeedRpm / 60.0;
+        public static final double kFreeSpeedRpsFOC = kFreeSpeedRpmFOC / 60.0;
+        public static final double kStallTorqueNm = 7.09;
+        public static final double kStallTorqueNmFOC = 9.37;
+        public static final double kStallCurrentAmps = 366.0;
+        public static final double kStallCurrentAmpsFOC = 483.0;
+      }
+
       public static final class NeoMotorConstants {
         public static final double kFreeSpeedRpm = 5676;
       }
