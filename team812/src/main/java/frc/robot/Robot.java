@@ -82,6 +82,7 @@ public class Robot extends TimedRobot {
         ? "Free Non-FOC Voltage"
         : (RioConstants.kUseTorqueCurrentFOC ? "Pro TorqueCurrentFOC" : "Pro FOC Voltage");
     SmartDashboard.putString("Phoenix Control Mode", phoenixControlMode);
+    SmartDashboard.putBoolean("Gyro Enabled", RioConstants.kUseGyro);
 
     // Instantiate our RobotContainer.  This will perform all our button bindings, and put our
     // autonomous chooser on the dashboard.

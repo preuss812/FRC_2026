@@ -57,6 +57,11 @@ public final class Constants {
         // - false: FOC VelocityVoltage (same Voltage-based PID units, easiest plug-and-play upgrade)
         // - true:  VelocityTorqueCurrentFOC (direct Amp-based torque control for maximum acceleration response)
         public static final boolean kUseTorqueCurrentFOC = false;
+
+        // Set to false when testing an offseason swerve drive base without a gyro connected.
+        // When false: skips NavX USB initialization (no serial disconnect spam) and drives robot-relative.
+        // Set to true once a NavX gyro is connected to re-enable field-relative driving and real heading.
+        public static final boolean kUseGyro = false;
     }
 
     public static final class CANConstants {

@@ -6,6 +6,7 @@ package frc.robot.subsystems;
 
 import choreo.trajectory.SwerveSample;
 import edu.preuss.sensors.AHRSInvertable;
+import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
@@ -19,6 +20,7 @@ import edu.wpi.first.wpilibj.SerialPort;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants.DriveConstants;
+import frc.robot.Constants.RioConstants;
 import frc.robot.RobotContainer;
 import frc.robot.Utilities;
 import frc.utils.DrivingConfig;
@@ -59,8 +61,11 @@ public class DriveSubsystemSRX extends SubsystemBase {
       DriveConstants.kRearRightEncoderOffsetRotations,
       DriveConstants.kRearRightDriveInverted);
 
-  // The gyro sensor
-  public final AHRSInvertable m_gyro = new AHRSInvertable(SerialPort.Port.kUSB1).setInverted(true);
+  // The gyro sensor (null when RioConstants.kUseGyro is false for offseason drive-base testing)
+  public final AHRSInvertable m_gyro = RioConstants.kUseGyro
+      ? new AHRSInvertable(SerialPort.Port.kUSB1).setInverted(true)
+      : null;
+  private double m_noGyroHeadingDegrees = 0.0;
 
   private SwerveModuleState[] m_statesMeasured =
   new SwerveModuleState[] {
@@ -88,7 +93,7 @@ public class DriveSubsystemSRX extends SubsystemBase {
   // Odometry class for tracking robot pose
   SwerveDriveOdometry m_odometry = new SwerveDriveOdometry(
       DriveConstants.kDriveKinematics,
-      m_gyro.getRotation(),
+      getRotation(),
       new SwerveModulePosition[] {
           m_frontLeft.getPosition(),
           m_frontRight.getPosition(),
@@ -181,14 +186,14 @@ public class DriveSubsystemSRX extends SubsystemBase {
 
     // Update the odometry in the periodic block
     if (debug) {
-      SmartDashboard.putNumber("gyro_angle", m_gyro.getDegrees());
+      SmartDashboard.putNumber("gyro_angle", getHeading());
       Utilities.toSmartDashboard("DriveTrain", this.getPose()); 
       SmartDashboard.putNumber("Robot X", this.getPose().getX()); 
       SmartDashboard.putNumber("Robot Y", this.getPose().getY()); 
     }
 
     m_odometry.update(
-        m_gyro.getRotation(),
+        getRotation(),
         new SwerveModulePosition[] {
             m_frontLeft.getPosition(),
             m_frontRight.getPosition(),
@@ -213,7 +218,7 @@ public class DriveSubsystemSRX extends SubsystemBase {
    */
   public void resetOdometry(Pose2d pose) {
     m_odometry.resetPosition(
-        m_gyro.getRotation(),
+        getRotation(),
         new SwerveModulePosition[] {
             m_frontLeft.getPosition(),
             m_frontRight.getPosition(),
@@ -235,7 +240,12 @@ public class DriveSubsystemSRX extends SubsystemBase {
    * @param rateLimit - true/false if the slew rate limiting is enabled.
    */
   public void allianceRelativeDrive(double xSpeed, double ySpeed, double rot, boolean fieldRelative, boolean rateLimit) {
-      
+      if (!RioConstants.kUseGyro) {
+        // Without a gyro, drive robot-relative without Red-alliance axis inversion.
+        drive(xSpeed, ySpeed, rot, false, rateLimit);
+        return;
+      }
+
       if (AllianceConfigurationSubsystem.isBlueAlliance())
         drive(xSpeed, ySpeed, rot, fieldRelative, rateLimit); // The coordinates are fine if the 
       else
@@ -281,14 +291,15 @@ public class DriveSubsystemSRX extends SubsystemBase {
    * Drive the robot using meters per second and radians per second.
    */
   public void drive(double vxMetersPerSec, double vyMetersPerSec, double omegaRadiansPerSec, boolean fieldRelative) {
-    
+    boolean useFieldRelative = fieldRelative && RioConstants.kUseGyro;
+
     // Calculate the Chassis Speeds
-    ChassisSpeeds chassisSpeeds = fieldRelative
+    ChassisSpeeds chassisSpeeds = useFieldRelative
       ? ChassisSpeeds.fromFieldRelativeSpeeds(
         vxMetersPerSec
         ,vyMetersPerSec
         ,omegaRadiansPerSec
-        ,m_gyro.getRotation())
+        ,getRotation())
       : new ChassisSpeeds(vxMetersPerSec, vyMetersPerSec, omegaRadiansPerSec);
 
     if (debug) {
@@ -376,7 +387,11 @@ public class DriveSubsystemSRX extends SubsystemBase {
 
   /** Zeroes the heading of the robot. */
   public void zeroHeading() {
-    m_gyro.reset();
+    if (m_gyro != null) {
+      m_gyro.reset();
+    } else {
+      m_noGyroHeadingDegrees = 0.0;
+    }
   }
 
   /**
@@ -385,7 +400,7 @@ public class DriveSubsystemSRX extends SubsystemBase {
    * @return the robot's heading in degrees, from -180 to 180
    */
   public double getHeading() {
-    return m_gyro.getDegrees();
+    return m_gyro != null ? m_gyro.getDegrees() : m_noGyroHeadingDegrees;
   }
 
   /**
@@ -394,16 +409,20 @@ public class DriveSubsystemSRX extends SubsystemBase {
    * @return the robot's rotation as Rotation2d.
    */
   public Rotation2d getRotation() {
-    return m_gyro.getRotation();
+    return m_gyro != null ? m_gyro.getRotation() : Rotation2d.fromDegrees(m_noGyroHeadingDegrees);
   }
 
   /**
    * Reset the gyro angle as specified, presumably to align the drivetrain to the field.
-   * @param desiredngle
+   * @param desiredAngle
    * @return
    */
   public double setAngleDegrees(double desiredAngle) {
-    return m_gyro.setAngle(desiredAngle);  // Return the new angle for chaining
+    if (m_gyro != null) {
+      return m_gyro.setAngle(desiredAngle);  // Return the new angle for chaining
+    }
+    m_noGyroHeadingDegrees = MathUtil.inputModulus(desiredAngle, -180.0, 180.0);
+    return m_noGyroHeadingDegrees;
   }
 
   public void quiesce() {
@@ -484,7 +503,7 @@ public class DriveSubsystemSRX extends SubsystemBase {
       m_robotCentricChassisSpeeds.vxMetersPerSecond
       ,m_robotCentricChassisSpeeds.vyMetersPerSecond
       ,m_robotCentricChassisSpeeds.omegaRadiansPerSecond
-      ,m_gyro.getRotation()
+      ,getRotation()
     );
   }
 
@@ -496,6 +515,13 @@ public class DriveSubsystemSRX extends SubsystemBase {
     m_frontRight.pseudoSimulationPeriodic(timestep);
     m_rearLeft.pseudoSimulationPeriodic(timestep);
     m_rearRight.pseudoSimulationPeriodic(timestep);
-    m_gyro.iterate(chassisSpeeds.omegaRadiansPerSecond, timestep);
+    if (m_gyro != null) {
+      m_gyro.iterate(chassisSpeeds.omegaRadiansPerSecond, timestep);
+    } else {
+      m_noGyroHeadingDegrees = MathUtil.inputModulus(
+          m_noGyroHeadingDegrees + Units.radiansToDegrees(chassisSpeeds.omegaRadiansPerSecond * timestep),
+          -180.0,
+          180.0);
+    }
   }
 }

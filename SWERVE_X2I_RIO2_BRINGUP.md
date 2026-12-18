@@ -138,11 +138,11 @@ Zero all 4 azimuth offsets before enabling closed-loop steering:
 
 ### Step D — First Floor Check
 1. Temporarily lower `DriveConstants.kMaxSpeedMetersPerSecond` to `1.5` m/s.
-2. Put the robot on the floor in open space and test slowly in robot-relative then field-relative mode:
+2. Put the robot on the floor in open space and test slowly:
    - Forward (`+X`), backward (`-X`)
    - Left strafe (`+Y`), right strafe (`-Y`)
    - CCW rotation (`+ω`), CW rotation (`-ω`)
-3. Confirm the gyro heading agrees (`DriveConstants.kGyroReversed`) before raising `kMaxSpeedMetersPerSecond`.
+3. **Offseason no-gyro mode (`RioConstants.kUseGyro = false`, default):** The drivetrain skips NavX initialization and automatically drives **robot-relative** (with no Red-alliance stick flip) so you can test the swerve base without a gyro installed. Once you install a NavX gyro, set `RioConstants.kUseGyro = true` to re-enable field-relative driving and verify `DriveConstants.kGyroReversed` before raising `kMaxSpeedMetersPerSecond`.
 
 ---
 
