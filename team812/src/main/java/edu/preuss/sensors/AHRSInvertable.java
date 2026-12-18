@@ -4,12 +4,11 @@
 
 package edu.preuss.sensors;
 
-import com.kauailabs.navx.frc.AHRS;
+import com.studica.frc.AHRS;
 
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.util.Units;
-import edu.wpi.first.wpilibj.SerialPort;
 
 /**
  * AHRSInvertable
@@ -21,11 +20,11 @@ public class AHRSInvertable extends AHRS {
 
     /*
      * AHRSInvertable - Constructs the AHRS 
-     * @param serial_port_id the port the gyro is connected to.
+     * @param comType the NavX communications port (e.g. NavXComType.kUSB1 or NavXComType.kMXP_SPI).
      * @return the newly constructed object.
      */
-    public AHRSInvertable(SerialPort.Port serial_port_id) {
-        super(serial_port_id);
+    public AHRSInvertable(NavXComType comType) {
+        super(comType);
     }
 
     /**

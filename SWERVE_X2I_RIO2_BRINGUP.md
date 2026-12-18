@@ -12,7 +12,7 @@ All tunable values referenced below live in `team812/src/main/java/frc/robot/Con
    - Select the latest **2026** image compatible with GradleRIO `2026.2.1` (e.g., `FRC_roboRIO2_2026_vX.Y.Z`).
    - Set **Team Number** to **812** and click **Reformat**.
 2. **Verify Firmware & Libraries**:
-   - Confirm Phoenix 6 firmware is up to date on all 8 Kraken X60s and 4 CANcoders using **Phoenix Tuner X**.
+   - Confirm Phoenix 6 firmware is up to date on all 8 Kraken X60s and 4 CANcoders using **Phoenix Tuner X** (matching Phoenix 6 `26.3.1`).
    - Update REVLib firmware on mechanism controllers if prompted in REV Hardware Client.
 3. **Brownout Voltage (`RioConstants.kBrownoutVoltage`)**:
    - Configured in software to **`6.3 V`** (lowered from the roboRIO 2 default of `6.75 V`).

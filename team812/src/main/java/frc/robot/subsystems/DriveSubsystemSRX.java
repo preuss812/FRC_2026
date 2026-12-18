@@ -4,6 +4,8 @@
 
 package frc.robot.subsystems;
 
+import com.studica.frc.AHRS.NavXComType;
+
 import choreo.trajectory.SwerveSample;
 import edu.preuss.sensors.AHRSInvertable;
 import edu.wpi.first.math.MathUtil;
@@ -16,7 +18,6 @@ import edu.wpi.first.math.kinematics.SwerveDriveOdometry;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
 import edu.wpi.first.math.util.Units;
-import edu.wpi.first.wpilibj.SerialPort;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants.DriveConstants;
@@ -63,7 +64,7 @@ public class DriveSubsystemSRX extends SubsystemBase {
 
   // The gyro sensor (null when RioConstants.kUseGyro is false for offseason drive-base testing)
   public final AHRSInvertable m_gyro = RioConstants.kUseGyro
-      ? new AHRSInvertable(SerialPort.Port.kUSB1).setInverted(true)
+      ? new AHRSInvertable(NavXComType.kUSB1).setInverted(true)
       : null;
   private double m_noGyroHeadingDegrees = 0.0;
 
