@@ -87,8 +87,8 @@ public class DriveSubsystemSRX extends SubsystemBase {
   private double m_currentXSpeed = 0.0;
   private double m_currentYSpeed = 0.0;
 
-  private ModifiedSlewRateLimiter m_xSpeedLimiter;
-  private ModifiedSlewRateLimiter m_ySpeedLimiter;
+  private double m_magIncreaseRateLimit = DriveConstants.kMagnitudeIncreaseSlewRate;
+  private double m_magDecreaseRateLimit = DriveConstants.kMagnitudeDecreaseSlewRate;
   private ModifiedSlewRateLimiter m_rotLimiter;
 
   // Odometry class for tracking robot pose
@@ -264,20 +264,44 @@ public class DriveSubsystemSRX extends SubsystemBase {
    * @param rateLimit     Whether to enable rate limiting for smoother control. True is recommended.
    */
   public void drive(double xSpeed, double ySpeed, double rot, boolean fieldRelative, boolean rateLimit) {
-    // TODO this rate limiting is using the wrong units.  This should be performed on the x,y,rot delivered values
-    // to align the units to the constants.  This is a bug.
+    // Sanitize non-finite inputs and clamp joystick vector magnitude to 1.0 (prevents 1.414x diagonal overspeed).
+    double safeX = Double.isFinite(xSpeed) ? xSpeed : 0.0;
+    double safeY = Double.isFinite(ySpeed) ? ySpeed : 0.0;
+    double safeRot = Double.isFinite(rot) ? MathUtil.clamp(rot, -1.0, 1.0) : 0.0;
+    double requestedMag = Math.hypot(safeX, safeY);
+    if (requestedMag > 1.0) {
+      safeX /= requestedMag;
+      safeY /= requestedMag;
+      requestedMag = 1.0;
+    }
+
     if (rateLimit) {
-      // In this mode thte x, y, and rotation inputs are treated independently.
-      // This is the same as putting slew rate limiters on the joystick outputs.
-      m_currentXSpeed   = m_xSpeedLimiter.calculate(xSpeed);
-      m_currentYSpeed   = m_ySpeedLimiter.calculate(ySpeed);
-      m_currentRotation = m_rotLimiter.calculate(rot);
+      // Vector (Euclidean) translation slew-rate limiting keeps diagonal acceleration straight
+      // instead of bending X and Y independently.
+      double dt = 0.02; // 50 Hz TimedRobot loop period
+      double currentMag = Math.hypot(m_currentXSpeed, m_currentYSpeed);
+      double dx = safeX - m_currentXSpeed;
+      double dy = safeY - m_currentYSpeed;
+      double deltaMag = Math.hypot(dx, dy);
+      double activeRateLimit = (requestedMag > currentMag)
+          ? m_magIncreaseRateLimit
+          : m_magDecreaseRateLimit;
+      double maxStep = activeRateLimit * dt;
+
+      if (deltaMag > maxStep && deltaMag > 1e-9) {
+        double scale = maxStep / deltaMag;
+        m_currentXSpeed += dx * scale;
+        m_currentYSpeed += dy * scale;
+      } else {
+        m_currentXSpeed = safeX;
+        m_currentYSpeed = safeY;
+      }
+      m_currentRotation = m_rotLimiter.calculate(safeRot);
     } else {
-      // In this mode, the inputs are passed directly to the Swerrve module without any slew rate limiting.
-      // This is the most responsive mode but can be difficult to control.
-      m_currentXSpeed = xSpeed;
-      m_currentYSpeed = ySpeed;
-      m_currentRotation = rot;
+      // Direct pass-through without slew rate limiting.
+      m_currentXSpeed = safeX;
+      m_currentYSpeed = safeY;
+      m_currentRotation = safeRot;
     }
 
     // Convert the commanded speeds into the correct units (meters/sec and radians/sec) for the drivetrain
@@ -292,9 +316,26 @@ public class DriveSubsystemSRX extends SubsystemBase {
    * Drive the robot using meters per second and radians per second.
    */
   public void drive(double vxMetersPerSec, double vyMetersPerSec, double omegaRadiansPerSec, boolean fieldRelative) {
+    if (!Double.isFinite(vxMetersPerSec)
+        || !Double.isFinite(vyMetersPerSec)
+        || !Double.isFinite(omegaRadiansPerSec)) {
+      stop();
+      return;
+    }
+
+    // When zero motion is commanded, hold the wheels calmly at their current angles (no sudden snap to 0 deg).
+    if (Math.abs(vxMetersPerSec) < 1e-4
+        && Math.abs(vyMetersPerSec) < 1e-4
+        && Math.abs(omegaRadiansPerSec) < 1e-4) {
+      m_robotCentricChassisSpeeds = new ChassisSpeeds();
+      quiesce();
+      return;
+    }
+
     boolean useFieldRelative = fieldRelative && RioConstants.kUseGyro;
 
-    // Calculate the Chassis Speeds
+    // Calculate the Chassis Speeds and discretize over the 20 ms loop to eliminate second-order
+    // path skew when translating and rotating simultaneously.
     ChassisSpeeds chassisSpeeds = useFieldRelative
       ? ChassisSpeeds.fromFieldRelativeSpeeds(
         vxMetersPerSec
@@ -302,6 +343,7 @@ public class DriveSubsystemSRX extends SubsystemBase {
         ,omegaRadiansPerSec
         ,getRotation())
       : new ChassisSpeeds(vxMetersPerSec, vyMetersPerSec, omegaRadiansPerSec);
+    chassisSpeeds = ChassisSpeeds.discretize(chassisSpeeds, 0.02);
 
     if (debug) {
       SmartDashboard.putNumber("ChassisSpeeds vx", chassisSpeeds.vxMetersPerSecond);
@@ -309,21 +351,12 @@ public class DriveSubsystemSRX extends SubsystemBase {
       SmartDashboard.putNumber("ChassisSpeeds or", chassisSpeeds.omegaRadiansPerSecond);
     }
 
-    // For simulation, update the position of the robot based on the requested speeds.
-    /*if (RobotContainer.isSimulation()) {
-      RobotContainer.m_preussDriveSimulation.drive(
-        chassisSpeeds.vxMetersPerSecond
-        , chassisSpeeds.vyMetersPerSecond
-        , chassisSpeeds.omegaRadiansPerSecond
-      );
-    }*/
     // Calculate the swerve module states from the chassis speeds
-      var swerveModuleStates = DriveConstants.kDriveKinematics.toSwerveModuleStates(chassisSpeeds);
+    var swerveModuleStates = DriveConstants.kDriveKinematics.toSwerveModuleStates(chassisSpeeds);
         
     // Remember the latest chassis speeds to support simulation.
     m_robotCentricChassisSpeeds = chassisSpeeds;
       
-
     // Enforce the maximum speed of the robot
     SwerveDriveKinematics.desaturateWheelSpeeds(
         swerveModuleStates, maxSpeedMetersPerSecond);
@@ -434,24 +467,27 @@ public class DriveSubsystemSRX extends SubsystemBase {
   }
 
   /**
-   * Immediately stops all 4 swerve modules and resets slew rate limiters to zero.
-   * Called on disable/test transitions to guarantee no stale velocity memory.
+   * Immediately stops all 4 swerve modules, syncs stored wheel angles to current physical angles,
+   * and resets slew rate limiters to zero. Called on disable/test transitions so nothing snaps
+   * unexpectedly when re-enabling.
    */
   public void stop() {
     m_frontLeft.stop();
     m_frontRight.stop();
     m_rearLeft.stop();
     m_rearRight.stop();
+    m_frontLeft.refreshSignals();
+    m_frontRight.refreshSignals();
+    m_rearLeft.refreshSignals();
+    m_rearRight.refreshSignals();
+    m_frontLeft.syncDesiredAngleToCurrent();
+    m_frontRight.syncDesiredAngleToCurrent();
+    m_rearLeft.syncDesiredAngleToCurrent();
+    m_rearRight.syncDesiredAngleToCurrent();
     m_currentXSpeed = 0.0;
     m_currentYSpeed = 0.0;
     m_currentRotation = 0.0;
     m_robotCentricChassisSpeeds = new ChassisSpeeds();
-    if (m_xSpeedLimiter != null) {
-      m_xSpeedLimiter.reset(0.0);
-    }
-    if (m_ySpeedLimiter != null) {
-      m_ySpeedLimiter.reset(0.0);
-    }
     if (m_rotLimiter != null) {
       m_rotLimiter.reset(0.0);
     }
@@ -469,19 +505,25 @@ public class DriveSubsystemSRX extends SubsystemBase {
     if (drivingMode == DrivingMode.SPEED) {
       maxSpeedMetersPerSecond = DriveConstants.kMaxSpeedMetersPerSecond;
       maxAngularSpeed = DriveConstants.kMaxAngularSpeed;
-      
-      m_rotLimiter    = new ModifiedSlewRateLimiter(DriveConstants.kRotationalIncreaseSlewRate, DriveConstants.kRotationalDecreaseSlewRate, 0);
-      m_xSpeedLimiter = new ModifiedSlewRateLimiter(DriveConstants.kMagnitudeIncreaseSlewRate,  DriveConstants.kMagnitudeDecreaseSlewRate,  0);
-      m_ySpeedLimiter = new ModifiedSlewRateLimiter(DriveConstants.kMagnitudeIncreaseSlewRate,  DriveConstants.kMagnitudeDecreaseSlewRate,  0);
+
+      m_magIncreaseRateLimit = DriveConstants.kMagnitudeIncreaseSlewRate;
+      m_magDecreaseRateLimit = DriveConstants.kMagnitudeDecreaseSlewRate;
+      m_rotLimiter = new ModifiedSlewRateLimiter(
+          DriveConstants.kRotationalIncreaseSlewRate,
+          DriveConstants.kRotationalDecreaseSlewRate,
+          m_currentRotation);
 
       SmartDashboard.putString("DriveMode", "SPEED");
     } else /* if (drivingMode == DrivingMode.PRECISION) */ {
       maxSpeedMetersPerSecond = DriveConstants.kMaxSpeedMetersPerSecondPM;
       maxAngularSpeed = DriveConstants.kMaxAngularSpeedPM;
-      
-      m_rotLimiter    = new ModifiedSlewRateLimiter(DriveConstants.kRotationalIncreaseSlewRatePM, DriveConstants.kRotationalDecreaseSlewRatePM, 0);
-      m_xSpeedLimiter = new ModifiedSlewRateLimiter(DriveConstants.kMagnitudeIncreaseSlewRatePM,  DriveConstants.kMagnitudeDecreaseSlewRatePM,  0);
-      m_ySpeedLimiter = new ModifiedSlewRateLimiter(DriveConstants.kMagnitudeIncreaseSlewRatePM,  DriveConstants.kMagnitudeDecreaseSlewRatePM,  0);
+
+      m_magIncreaseRateLimit = DriveConstants.kMagnitudeIncreaseSlewRatePM;
+      m_magDecreaseRateLimit = DriveConstants.kMagnitudeDecreaseSlewRatePM;
+      m_rotLimiter = new ModifiedSlewRateLimiter(
+          DriveConstants.kRotationalIncreaseSlewRatePM,
+          DriveConstants.kRotationalDecreaseSlewRatePM,
+          m_currentRotation);
       SmartDashboard.putString("DriveMode", "PRECISION");
     }
     return result;

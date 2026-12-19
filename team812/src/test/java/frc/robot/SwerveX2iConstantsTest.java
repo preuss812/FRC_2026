@@ -22,6 +22,7 @@ import frc.robot.Constants.DriveConstants;
 import frc.robot.Constants.ModuleConstants;
 import frc.robot.Constants.ModuleConstants.SwerveX2iDriveRatio;
 import frc.robot.Constants.RioConstants;
+import frc.robot.subsystems.DriveSubsystemSRX;
 import frc.robot.subsystems.SwerveX2iModule;
 
 class SwerveX2iConstantsTest {
@@ -238,5 +239,60 @@ class SwerveX2iConstantsTest {
         module.quiesce();
         module.resetEncoders();
         module.stop();
+    }
+
+    @Test
+    void driveSubsystemVectorSlewDiscretizeAndZeroHoldWorkSafely() {
+        assertTrue(HAL.initialize(500, 0), "WPILib HAL should initialize cleanly");
+
+        DriveSubsystemSRX drive = new DriveSubsystemSRX();
+        drive.stop();
+
+        // 1. Zero input must command 0 chassis speed and never throw
+        drive.drive(0.0, 0.0, 0.0, false, true);
+        ChassisSpeeds zeroSpeeds = drive.getRobotCentricChassisSpeeds();
+        assertEquals(0.0, zeroSpeeds.vxMetersPerSecond, EPSILON);
+        assertEquals(0.0, zeroSpeeds.vyMetersPerSecond, EPSILON);
+        assertEquals(0.0, zeroSpeeds.omegaRadiansPerSecond, EPSILON);
+
+        // 2. Diagonal corner (1.0, 1.0) must normalize and accelerate strictly along 45 deg (vx == vy)
+        for (int i = 0; i < 60; i++) {
+            drive.drive(1.0, 1.0, 0.0, false, true);
+            ChassisSpeeds s = drive.getRobotCentricChassisSpeeds();
+            assertEquals(s.vxMetersPerSecond, s.vyMetersPerSecond, 1e-6,
+                "Vector slew limiting must keep diagonal acceleration strictly straight");
+            double speed = Math.hypot(s.vxMetersPerSecond, s.vyMetersPerSecond);
+            assertTrue(speed <= DriveConstants.kMaxSpeedMetersPerSecond + 1e-6,
+                "Diagonal joystick input must never exceed max speed, got " + speed);
+        }
+
+        // 3. Releasing sticks must brake smoothly all the way back to exact zero
+        for (int i = 0; i < 30; i++) {
+            drive.drive(0.0, 0.0, 0.0, false, true);
+        }
+        ChassisSpeeds stopped = drive.getRobotCentricChassisSpeeds();
+        assertEquals(0.0, stopped.vxMetersPerSecond, EPSILON);
+        assertEquals(0.0, stopped.vyMetersPerSecond, EPSILON);
+
+        // 4. Simultaneous translate + rotate uses discretization cleanly without NaN
+        drive.drive(1.5, 0.5, 1.2, false);
+        ChassisSpeeds discretized = drive.getRobotCentricChassisSpeeds();
+        assertTrue(Double.isFinite(discretized.vxMetersPerSecond));
+        assertTrue(Double.isFinite(discretized.vyMetersPerSecond));
+        assertEquals(1.2, discretized.omegaRadiansPerSecond, EPSILON);
+
+        // 5. setX() and wheelsStraightAhead() still work cleanly at 0 m/s
+        drive.setX();
+        drive.wheelsStraightAhead();
+
+        // 6. Non-finite inputs must stop safely without throwing
+        drive.drive(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, false, true);
+        drive.drive(Double.NaN, 0.0, 0.0, false);
+        ChassisSpeeds afterFault = drive.getRobotCentricChassisSpeeds();
+        assertEquals(0.0, afterFault.vxMetersPerSecond, EPSILON);
+        assertEquals(0.0, afterFault.vyMetersPerSecond, EPSILON);
+        assertEquals(0.0, afterFault.omegaRadiansPerSecond, EPSILON);
+
+        drive.stop();
     }
 }

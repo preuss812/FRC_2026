@@ -366,19 +366,19 @@ public final class Constants {
         public static final double kMaxAngularSpeed = 2.0 * Math.PI; // radians per second (safe cap; raise to 3*PI once tuned)
     
         public static final double kDirectionSlewRate = 1.2; // radians per second
-        public static final double kMagnitudeIncreaseSlewRate = 0.75; // percent per second (1 = 100%)
-        public static final double kMagnitudeDecreaseSlewRate = 1.8; // percent per second (1 = 100%)
-        public static final double kRotationalIncreaseSlewRate = 1.0;// 2.0; // percent per second (1 = 100%) // UNDO
-        public static final double kRotationalDecreaseSlewRate = 2.0;
+        public static final double kMagnitudeIncreaseSlewRate = 1.5; // normalized speed per second (0 -> 100% in ~0.67s; protects gears & battery)
+        public static final double kMagnitudeDecreaseSlewRate = 3.0; // normalized speed per second (crisp braking)
+        public static final double kRotationalIncreaseSlewRate = 1.5; // normalized rot per second
+        public static final double kRotationalDecreaseSlewRate = 3.0; // normalized rot per second
 
         // Driving Parameters for PRECISION DrivingMode.  This is a slower mode for more precise positioning.
         public static final double kMaxSpeedMetersPerSecondPM = 1.6; //4.5; 1.0 in the lab // Limit how violently swerve works
         public static final double kMaxAngularSpeedPM = 1 * Math.PI; // radians per second
     
         public static final double kDirectionSlewRatePM = 0.6; // radians per second
-        public static final double kMagnitudeIncreaseSlewRatePM = 0.45; // percent per second (1 = 100%)
-        public static final double kMagnitudeDecreaseSlewRatePM = 3.6; // percent per second (1 = 100%)
-        public static final double kRotationalIncreaseSlewRatePM = 0.3; // percent per second (1 = 100%) // UNDO
+        public static final double kMagnitudeIncreaseSlewRatePM = 0.8; // normalized speed per second
+        public static final double kMagnitudeDecreaseSlewRatePM = 3.6; // normalized speed per second
+        public static final double kRotationalIncreaseSlewRatePM = 0.6; // normalized rot per second
         public static final double kRotationalDecreaseSlewRatePM = 4.0;
         
         // Chassis configuration

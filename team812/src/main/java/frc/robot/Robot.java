@@ -170,7 +170,8 @@ public class Robot extends TimedRobot {
     // Reset the timer for teleop.
     m_timer.reset();
     m_timer.start();
-    // Ensure that at startup, the robot is in a known speed mode.
+    // Sync wheel angles & reset slew limiters so nothing twitches on enable, then enter SPEED mode.
+    RobotContainer.m_robotDrive.stop();
     RobotContainer.m_robotDrive.setDrivingMode(DrivingMode.SPEED);
   }
 

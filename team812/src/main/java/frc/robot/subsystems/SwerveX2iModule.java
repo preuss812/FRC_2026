@@ -389,6 +389,24 @@ public class SwerveX2iModule {
     setDesiredState(new SwerveModuleState(0.0, m_desiredState.angle));
   }
 
+  /**
+   * Syncs the stored desired angle to the module's current physical CANcoder angle.
+   * Prevents wheels from snapping unexpectedly when re-enabling after being moved while disabled.
+   */
+  public void syncDesiredAngleToCurrent() {
+    if (!isEncoderHealthy()) {
+      return;
+    }
+    Rotation2d current = getAngle();
+    m_desiredState = new SwerveModuleState(0.0, current);
+    m_correctedDesiredState = new SwerveModuleState(0.0, current.plus(m_chassisAngularOffset));
+  }
+
+  /** Returns the last desired state commanded to this module. */
+  public SwerveModuleState getDesiredState() {
+    return m_desiredState;
+  }
+
   /** Stops both the driving and turning motors. */
   public void stop() {
     m_drivingMotor.stopMotor();
