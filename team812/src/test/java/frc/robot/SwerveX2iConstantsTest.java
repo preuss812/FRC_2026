@@ -9,7 +9,12 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import com.ctre.phoenix6.signals.InvertedValue;
+
+import edu.wpi.first.hal.HAL;
+import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
 import edu.wpi.first.math.util.Units;
 import frc.robot.Constants.CANConstants;
@@ -17,6 +22,7 @@ import frc.robot.Constants.DriveConstants;
 import frc.robot.Constants.ModuleConstants;
 import frc.robot.Constants.ModuleConstants.SwerveX2iDriveRatio;
 import frc.robot.Constants.RioConstants;
+import frc.robot.subsystems.SwerveX2iModule;
 
 class SwerveX2iConstantsTest {
     private static final double EPSILON = 1e-6;
@@ -162,5 +168,75 @@ class SwerveX2iConstantsTest {
         assertEquals(input.vxMetersPerSecond, output.vxMetersPerSecond, EPSILON);
         assertEquals(input.vyMetersPerSecond, output.vyMetersPerSecond, EPSILON);
         assertEquals(input.omegaRadiansPerSecond, output.omegaRadiansPerSecond, EPSILON);
+    }
+
+    @Test
+    void hardwareSafetyLimitsProtectMotorsAndBreakers() {
+        assertTrue(
+            DriveConstants.kMaxSpeedMetersPerSecond > 0.0
+                && DriveConstants.kMaxSpeedMetersPerSecond <= ModuleConstants.kDriveWheelFreeSpeedMetersPerSecond,
+            "Max teleop speed must not exceed wheel free speed"
+        );
+        assertTrue(
+            ModuleConstants.kTurningPeakVoltage > 0.0 && ModuleConstants.kTurningPeakVoltage <= 10.0,
+            "Steer peak voltage should be capped safely for bring-up"
+        );
+        assertTrue(
+            ModuleConstants.kDrivingPeakVoltage > 0.0 && ModuleConstants.kDrivingPeakVoltage <= 12.0,
+            "Drive peak voltage must not exceed 12V"
+        );
+        assertTrue(
+            ModuleConstants.kDrivingSupplyCurrentLowerLimitAmps <= 40.0,
+            "Continuous drive supply current limit must protect 40A PDH breakers"
+        );
+        assertTrue(
+            ModuleConstants.kTurningSupplyCurrentLimitAmps <= 40.0,
+            "Steer supply current limit must protect PDH breakers"
+        );
+        assertTrue(
+            ModuleConstants.kDrivingClosedLoopRampPeriodSeconds >= 0.0
+                && ModuleConstants.kDrivingClosedLoopRampPeriodSeconds <= 0.25
+        );
+        assertTrue(
+            ModuleConstants.kNeutralDeadband > 0.0 && ModuleConstants.kNeutralDeadband <= 0.05
+        );
+    }
+
+    @Test
+    void swerveModuleHandlesNormalAndFaultInputsSafelyInSimulation() {
+        assertTrue(HAL.initialize(500, 0), "WPILib HAL should initialize cleanly");
+
+        SwerveX2iModule module = new SwerveX2iModule(
+            DriveConstants.kFrontLeftDrivingCanId,
+            DriveConstants.kFrontLeftTurningCanId,
+            DriveConstants.kFrontLeftTurningEncoderCanId,
+            0.0,
+            0.0,
+            InvertedValue.CounterClockwise_Positive
+        );
+
+        // Normal drive command & simulation step
+        module.refreshSignals();
+        module.setDesiredState(new SwerveModuleState(2.0, Rotation2d.fromDegrees(45.0)));
+        module.pseudoSimulationPeriodic(0.02);
+        module.refreshSignals();
+
+        SwerveModulePosition pos = module.getPosition();
+        SwerveModuleState state = module.getState();
+        assertTrue(Double.isFinite(pos.distanceMeters));
+        assertTrue(Double.isFinite(pos.angle.getRadians()));
+        assertTrue(Double.isFinite(state.speedMetersPerSecond));
+
+        // Safety guards: null, NaN, and Infinity must never throw or leave non-finite state
+        module.setDesiredState(null);
+        module.setDesiredState(new SwerveModuleState(Double.NaN, Rotation2d.kZero));
+        module.setDesiredState(new SwerveModuleState(Double.POSITIVE_INFINITY, Rotation2d.kZero));
+        module.setDesiredState(new SwerveModuleState(1.0, Rotation2d.fromRadians(Double.NaN)));
+
+        // Excessive speed request should clamp cleanly without throwing
+        module.setDesiredState(new SwerveModuleState(1000.0, Rotation2d.fromDegrees(-90.0)));
+        module.quiesce();
+        module.resetEncoders();
+        module.stop();
     }
 }

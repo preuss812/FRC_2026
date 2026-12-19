@@ -24,6 +24,7 @@ import com.ctre.phoenix6.signals.SensorDirectionValue;
 import com.ctre.phoenix6.sim.CANcoderSimState;
 import com.ctre.phoenix6.sim.TalonFXSimState;
 
+import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
@@ -32,6 +33,7 @@ import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.RobotController;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import frc.robot.Constants.CANConstants;
 import frc.robot.Constants.DriveConstants;
 import frc.robot.Constants.ModuleConstants;
@@ -72,6 +74,8 @@ public class SwerveX2iModule {
   private final double m_driveInvertSign;
   private final double m_turnInvertSign;
   private final double m_cancoderDirectionSign;
+  private final int m_turningEncoderCANId;
+  private boolean m_encoderFaultReported = false;
 
   private SwerveModuleState m_desiredState = new SwerveModuleState();
   private SwerveModuleState m_correctedDesiredState = new SwerveModuleState();
@@ -99,6 +103,7 @@ public class SwerveX2iModule {
       InvertedValue driveInverted) {
     m_chassisAngularOffset = Rotation2d.fromRadians(chassisAngularOffsetRadians);
     m_encoderOffsetRotations = encoderOffsetRotations;
+    m_turningEncoderCANId = turningEncoderCANId;
     m_driveInvertSign = (driveInverted == InvertedValue.Clockwise_Positive) ? -1.0 : 1.0;
     m_turnInvertSign =
         (DriveConstants.kTurningMotorInverted == InvertedValue.Clockwise_Positive) ? -1.0 : 1.0;
@@ -124,6 +129,11 @@ public class SwerveX2iModule {
     TalonFXConfiguration driveConfig = new TalonFXConfiguration();
     driveConfig.MotorOutput.Inverted = driveInverted;
     driveConfig.MotorOutput.NeutralMode = ModuleConstants.kDrivingMotorNeutralMode;
+    driveConfig.MotorOutput.DutyCycleNeutralDeadband = ModuleConstants.kNeutralDeadband;
+    driveConfig.Voltage.PeakForwardVoltage = ModuleConstants.kDrivingPeakVoltage;
+    driveConfig.Voltage.PeakReverseVoltage = -ModuleConstants.kDrivingPeakVoltage;
+    driveConfig.ClosedLoopRamps.VoltageClosedLoopRampPeriod =
+        ModuleConstants.kDrivingClosedLoopRampPeriodSeconds;
     driveConfig.Feedback.SensorToMechanismRatio = ModuleConstants.kDrivingMotorReduction;
     if (kUseTorqueCurrentFOC) {
       driveConfig.Slot0.kS = ModuleConstants.kDrivingTorqueFOC_S;
@@ -162,6 +172,9 @@ public class SwerveX2iModule {
     TalonFXConfiguration steerConfig = new TalonFXConfiguration();
     steerConfig.MotorOutput.Inverted = DriveConstants.kTurningMotorInverted;
     steerConfig.MotorOutput.NeutralMode = ModuleConstants.kTurningMotorNeutralMode;
+    steerConfig.MotorOutput.DutyCycleNeutralDeadband = ModuleConstants.kNeutralDeadband;
+    steerConfig.Voltage.PeakForwardVoltage = ModuleConstants.kTurningPeakVoltage;
+    steerConfig.Voltage.PeakReverseVoltage = -ModuleConstants.kTurningPeakVoltage;
     steerConfig.Feedback.FeedbackRemoteSensorID = turningEncoderCANId;
     steerConfig.Feedback.FeedbackSensorSource = RioConstants.kUsePhoenixPro
         ? FeedbackSensorSourceValue.FusedCANcoder
@@ -248,6 +261,13 @@ public class SwerveX2iModule {
         false);
   }
 
+  /**
+   * Returns true if this module's CANcoder is reporting valid data (always true in simulation).
+   */
+  public boolean isEncoderHealthy() {
+    return RobotBase.isSimulation() || m_cancoderAbsolutePosition.getStatus().isOK();
+  }
+
   /** Refreshes all cached Phoenix 6 status signals for this module. */
   public void refreshSignals() {
     BaseStatusSignal.refreshAll(
@@ -258,6 +278,17 @@ public class SwerveX2iModule {
         m_cancoderAbsolutePosition,
         m_cancoderPosition,
         m_cancoderVelocity);
+    boolean healthy = isEncoderHealthy();
+    SmartDashboard.putBoolean("Swerve/CANcoder_" + m_turningEncoderCANId + "_OK", healthy);
+    if (!healthy && !m_encoderFaultReported) {
+      m_encoderFaultReported = true;
+      DriverStation.reportWarning(
+          "CANcoder " + m_turningEncoderCANId + " offline ("
+              + m_cancoderAbsolutePosition.getStatus() + ") - module output disabled for safety.",
+          false);
+    } else if (healthy) {
+      m_encoderFaultReported = false;
+    }
   }
 
   /**
@@ -302,6 +333,16 @@ public class SwerveX2iModule {
    * @param desiredState Desired state with speed (m/s) and chassis-relative angle.
    */
   public void setDesiredState(SwerveModuleState desiredState) {
+    // Safety guard: refuse to drive if setpoint is non-finite or CANcoder is disconnected on a real robot.
+    if (desiredState == null
+        || desiredState.angle == null
+        || !Double.isFinite(desiredState.speedMetersPerSecond)
+        || !Double.isFinite(desiredState.angle.getRadians())
+        || !isEncoderHealthy()) {
+      stop();
+      return;
+    }
+
     Rotation2d currentAngle = getAngle().plus(m_chassisAngularOffset);
     SwerveModuleState correctedDesiredState = new SwerveModuleState(
         desiredState.speedMetersPerSecond,
@@ -313,8 +354,10 @@ public class SwerveX2iModule {
     correctedDesiredState.cosineScale(currentAngle);
 
     double desiredAngleRotations = correctedDesiredState.angle.getRotations();
-    double desiredWheelRps =
-        correctedDesiredState.speedMetersPerSecond / ModuleConstants.kWheelCircumferenceMeters;
+    double desiredWheelRps = MathUtil.clamp(
+        correctedDesiredState.speedMetersPerSecond / ModuleConstants.kWheelCircumferenceMeters,
+        -ModuleConstants.kDriveWheelFreeSpeedRps,
+        ModuleConstants.kDriveWheelFreeSpeedRps);
 
     // Always command steer position so setX() and wheelsStraightAhead() work at 0 m/s.
     if (kUseTorqueCurrentFOC) {

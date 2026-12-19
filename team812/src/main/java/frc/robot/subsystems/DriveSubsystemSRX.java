@@ -434,6 +434,30 @@ public class DriveSubsystemSRX extends SubsystemBase {
   }
 
   /**
+   * Immediately stops all 4 swerve modules and resets slew rate limiters to zero.
+   * Called on disable/test transitions to guarantee no stale velocity memory.
+   */
+  public void stop() {
+    m_frontLeft.stop();
+    m_frontRight.stop();
+    m_rearLeft.stop();
+    m_rearRight.stop();
+    m_currentXSpeed = 0.0;
+    m_currentYSpeed = 0.0;
+    m_currentRotation = 0.0;
+    m_robotCentricChassisSpeeds = new ChassisSpeeds();
+    if (m_xSpeedLimiter != null) {
+      m_xSpeedLimiter.reset(0.0);
+    }
+    if (m_ySpeedLimiter != null) {
+      m_ySpeedLimiter.reset(0.0);
+    }
+    if (m_rotLimiter != null) {
+      m_rotLimiter.reset(0.0);
+    }
+  }
+
+  /**
    * setDrivingMode - Select the driving mode for the robot.  The driving mode is either SPEED or PRECISION.
    * in PRECISION mode the robot will drive and accelerate more slowly and with more control.
    * @param drivingMode - SPEED or PRECISION

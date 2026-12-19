@@ -10,6 +10,7 @@ import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
+import frc.robot.Constants.RioConstants;
 import frc.robot.subsystems.AllianceConfigurationSubsystem;
 import frc.robot.subsystems.DriveSubsystemSRX;
 
@@ -117,6 +118,10 @@ public class RotateRobotCommand extends Command {
   // Called every time the scheduler runs while the command is scheduled.
   @Override
   public void execute() {
+    if (!RioConstants.kUseGyro) {
+      m_onTarget = true;
+      return;
+    }
     double rotationError = 0.0;
     double currentTheta;
     double xSpeed = 0.0;
@@ -161,6 +166,6 @@ public class RotateRobotCommand extends Command {
   // Returns true when the command should end.
   @Override
   public boolean isFinished() {
-    return m_onTarget;
+    return !RioConstants.kUseGyro || m_onTarget;
   }
 }

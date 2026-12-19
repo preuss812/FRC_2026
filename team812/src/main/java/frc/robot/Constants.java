@@ -362,8 +362,8 @@ public final class Constants {
     // DriveConstants and ModuleConstants configured for WestCoast Products (WCP)
     // Swerve X2i modules powered by CTRE Kraken X60 (TalonFX) motors and CTRE CANcoders.
     public static final class DriveConstants {
-        public static final double kMaxSpeedMetersPerSecond = 4.8; // Safe teleop cap (X2 12T Kraken X60 free speed is ~5.62 m/s; lower to ~1.5 for lab testing)
-        public static final double kMaxAngularSpeed = 3 * Math.PI; // radians per second
+        public static final double kMaxSpeedMetersPerSecond = 3.0; // Safe initial cap for offseason testing; raise to 4.8-5.2 m/s for competition (X2 12T free speed ~5.62 m/s)
+        public static final double kMaxAngularSpeed = 2.0 * Math.PI; // radians per second (safe cap; raise to 3*PI once tuned)
     
         public static final double kDirectionSlewRate = 1.2; // radians per second
         public static final double kMagnitudeIncreaseSlewRate = 0.75; // percent per second (1 = 100%)
@@ -603,9 +603,15 @@ public final class Constants {
         // Steer Kraken X60 Slot 0 gains for Phoenix 6 PositionVoltage (SensorToMechanismRatio = 1.0, ContinuousWrap = true).
         // Units: kS in Volts, kP in Volts / azimuth rotation error, kD in Volts / (azimuth rot/s).
         public static final double kTurningS = 0.10;
-        public static final double kTurningP = 50.0;
+        public static final double kTurningP = 36.0;
         public static final double kTurningI = 0.0;
-        public static final double kTurningD = 0.5;
+        public static final double kTurningD = 0.4;
+
+        // Voltage caps, neutral deadband, and anti-spike closed-loop ramp for hardware safety
+        public static final double kDrivingPeakVoltage = 12.0;
+        public static final double kTurningPeakVoltage = 8.0; // Caps azimuth voltage to prevent violent runaway if inverted during bring-up
+        public static final double kDrivingClosedLoopRampPeriodSeconds = 0.02; // 20 ms ramp softens instantaneous Kraken inrush spikes
+        public static final double kNeutralDeadband = 0.01; // 1% deadband prevents motor hum/jitter at zero setpoint
 
         // Steer Kraken X60 Slot 0 gains for Phoenix Pro PositionTorqueCurrentFOC (used when
         // RioConstants.kUsePhoenixPro && RioConstants.kUseTorqueCurrentFOC are both true).
