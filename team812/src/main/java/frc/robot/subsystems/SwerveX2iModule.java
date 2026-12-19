@@ -134,6 +134,8 @@ public class SwerveX2iModule {
     driveConfig.Voltage.PeakReverseVoltage = -ModuleConstants.kDrivingPeakVoltage;
     driveConfig.ClosedLoopRamps.VoltageClosedLoopRampPeriod =
         ModuleConstants.kDrivingClosedLoopRampPeriodSeconds;
+    driveConfig.ClosedLoopRamps.TorqueClosedLoopRampPeriod =
+        ModuleConstants.kDrivingClosedLoopRampPeriodSeconds;
     driveConfig.Feedback.SensorToMechanismRatio = ModuleConstants.kDrivingMotorReduction;
     if (kUseTorqueCurrentFOC) {
       driveConfig.Slot0.kS = ModuleConstants.kDrivingTorqueFOC_S;
@@ -197,6 +199,10 @@ public class SwerveX2iModule {
     steerConfig.CurrentLimits.StatorCurrentLimit = ModuleConstants.kTurningStatorCurrentLimitAmps;
     steerConfig.CurrentLimits.SupplyCurrentLimitEnable = true;
     steerConfig.CurrentLimits.SupplyCurrentLimit = ModuleConstants.kTurningSupplyCurrentLimitAmps;
+    steerConfig.CurrentLimits.SupplyCurrentLowerLimit =
+        ModuleConstants.kTurningSupplyCurrentLowerLimitAmps;
+    steerConfig.CurrentLimits.SupplyCurrentLowerTime =
+        ModuleConstants.kTurningSupplyCurrentLowerTimeSeconds;
     if (RioConstants.kUsePhoenixPro) {
       steerConfig.TorqueCurrent.PeakForwardTorqueCurrent =
           ModuleConstants.kTurningPeakTorqueCurrentAmps;

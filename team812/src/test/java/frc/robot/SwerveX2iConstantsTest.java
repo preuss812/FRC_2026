@@ -187,12 +187,17 @@ class SwerveX2iConstantsTest {
             "Drive peak voltage must not exceed 12V"
         );
         assertTrue(
-            ModuleConstants.kDrivingSupplyCurrentLowerLimitAmps <= 40.0,
-            "Continuous drive supply current limit must protect 40A PDH breakers"
+            ModuleConstants.kDrivingSupplyCurrentLowerLimitAmps <= 40.0
+                && ModuleConstants.kDrivingSupplyCurrentLowerLimitAmps
+                    <= ModuleConstants.kDrivingSupplyCurrentLimitAmps,
+            "Continuous drive supply current limit must protect 40A PDH breakers and be <= burst limit"
         );
         assertTrue(
-            ModuleConstants.kTurningSupplyCurrentLimitAmps <= 40.0,
-            "Steer supply current limit must protect PDH breakers"
+            ModuleConstants.kTurningSupplyCurrentLimitAmps <= 30.0
+                && ModuleConstants.kTurningSupplyCurrentLowerLimitAmps <= 20.0
+                && ModuleConstants.kTurningSupplyCurrentLowerLimitAmps
+                    <= ModuleConstants.kTurningSupplyCurrentLimitAmps,
+            "Steer supply current limits must protect 20A/30A/40A PDH breakers"
         );
         assertTrue(
             ModuleConstants.kDrivingClosedLoopRampPeriodSeconds >= 0.0

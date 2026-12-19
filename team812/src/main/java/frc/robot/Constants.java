@@ -635,7 +635,9 @@ public final class Constants {
 
         public static final double kTurningStatorCurrentLimitAmps = RioConstants.kUsePhoenixPro ? 50.0 : 40.0;
         public static final double kTurningPeakTorqueCurrentAmps = 50.0; // Used when Phoenix Pro TorqueCurrentFOC is active
-        public static final double kTurningSupplyCurrentLimitAmps = 30.0;
+        public static final double kTurningSupplyCurrentLimitAmps = 30.0; // Short burst limit for azimuth
+        public static final double kTurningSupplyCurrentLowerLimitAmps = 20.0; // Sustained limit (safe even on 20A/30A PDH breakers)
+        public static final double kTurningSupplyCurrentLowerTimeSeconds = 0.5;
 
         // Threshold below which small steering commands are held steady to avoid jitter when stationary (m/s)
         public static final double kMinDriveSpeedForSteeringMps = 0.01;
