@@ -367,18 +367,20 @@ public final class Constants {
     // DriveConstants and ModuleConstants configured for WestCoast Products (WCP)
     // Swerve X2i modules powered by CTRE Kraken X60 (TalonFX) motors and CTRE CANcoders.
     public static final class DriveConstants {
-        public static final double kMaxSpeedMetersPerSecond = 3.0; // Safe initial cap for offseason testing; raise to 4.8-5.2 m/s for competition (X2 12T free speed ~5.62 m/s)
-        public static final double kMaxAngularSpeed = 1.25 * Math.PI; // radians per second (smooth bring-up cap; raise to 2-3*PI once tuned)
+        // CRAWL TEST MODE (unbolted chassis bring-up: ~8 in/s max SPEED, ~4 in/s PRECISION).
+        // Raise back to 3.0 -> 4.8 m/s and 1.25*PI -> 2.5*PI rad/s once electronics are bolted down!
+        public static final double kMaxSpeedMetersPerSecond = 0.20; // ~7.9 in/s max crawl speed for unbolted testing
+        public static final double kMaxAngularSpeed = 0.40; // ~23 deg/s max turn speed for unbolted testing
     
-        public static final double kDirectionSlewRate = 1.2; // radians per second
-        public static final double kMagnitudeIncreaseSlewRate = 1.5; // normalized speed per second (0 -> 100% in ~0.67s; protects gears & battery)
-        public static final double kMagnitudeDecreaseSlewRate = 3.0; // normalized speed per second (crisp braking)
-        public static final double kRotationalIncreaseSlewRate = 1.2; // normalized rot per second
-        public static final double kRotationalDecreaseSlewRate = 3.0; // normalized rot per second
+        public static final double kDirectionSlewRate = 1.0; // radians per second
+        public static final double kMagnitudeIncreaseSlewRate = 0.8; // gentle ramp so unbolted parts never slide
+        public static final double kMagnitudeDecreaseSlewRate = 2.0; // smooth braking
+        public static final double kRotationalIncreaseSlewRate = 0.8; // gentle rotation ramp
+        public static final double kRotationalDecreaseSlewRate = 2.0; // smooth rotation stop
 
-        // Driving Parameters for PRECISION DrivingMode.  This is a slower mode for more precise positioning.
-        public static final double kMaxSpeedMetersPerSecondPM = 1.6; //4.5; 1.0 in the lab // Limit how violently swerve works
-        public static final double kMaxAngularSpeedPM = 0.75 * Math.PI; // radians per second
+        // Driving Parameters for PRECISION DrivingMode.  Extra-slow crawl mode (~4 in/s).
+        public static final double kMaxSpeedMetersPerSecondPM = 0.10; // ~3.9 in/s ultra-slow crawl
+        public static final double kMaxAngularSpeedPM = 0.20; // ~11 deg/s ultra-slow turn
     
         public static final double kDirectionSlewRatePM = 0.6; // radians per second
         public static final double kMagnitudeIncreaseSlewRatePM = 0.8; // normalized speed per second
@@ -616,8 +618,8 @@ public final class Constants {
         public static final double kTurningD = 0.6;
 
         // Voltage caps, neutral deadband, and anti-spike closed-loop ramp for hardware safety
-        public static final double kDrivingPeakVoltage = 12.0;
-        public static final double kTurningPeakVoltage = 5.0; // Smooth azimuth cap during bring-up (raise to 8-10V once tuned)
+        public static final double kDrivingPeakVoltage = 3.5; // Crawl-test cap so unbolted chassis cannot lurch (raise to 12.0V when bolted)
+        public static final double kTurningPeakVoltage = 3.5; // Gentle azimuth cap during unbolted testing (raise to 8-10V when bolted)
         public static final double kDrivingClosedLoopRampPeriodSeconds = 0.02; // 20 ms ramp softens instantaneous Kraken inrush spikes
         public static final double kTurningClosedLoopRampPeriodSeconds = 0.02; // 20 ms ramp smooths azimuth step responses
         public static final double kNeutralDeadband = 0.01; // 1% deadband prevents motor hum/jitter at zero setpoint
