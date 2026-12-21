@@ -405,12 +405,15 @@ public final class Constants {
         public static final double kBackRightChassisAngularOffset = 0.0;
 
         // CANcoder absolute magnet offsets in rotations [-0.5, 0.5).
-        // Bring-up procedure: align all 4 Swerve X2i wheels straight forward (bevel gears consistently oriented),
-        // read each CANcoder's raw AbsolutePosition in Phoenix Tuner X, and enter the negated value here.
-        public static final double kFrontLeftEncoderOffsetRotations = 0.0;
-        public static final double kFrontRightEncoderOffsetRotations = 0.0;
-        public static final double kRearLeftEncoderOffsetRotations = 0.0;
-        public static final double kRearRightEncoderOffsetRotations = 0.0;
+        // Measured with wheels straight forward at MagnetOffset=0:
+        //   FL (38): raw -0.372 -> offset +0.372
+        //   FR (39): raw -0.129 -> offset +0.129
+        //   BL (41): raw -0.069 -> offset +0.069
+        //   BR (40): raw -0.322 -> offset +0.322
+        public static final double kFrontLeftEncoderOffsetRotations = 0.372;
+        public static final double kFrontRightEncoderOffsetRotations = 0.129;
+        public static final double kRearLeftEncoderOffsetRotations = 0.069;
+        public static final double kRearRightEncoderOffsetRotations = 0.322;
 
         // Per-module drive motor inversions (Swerve X2i has inverted drive motors; verify on blocks during bring-up).
         // Typically left and right modules are mirrored if bevel gears face inward/outward symmetrically.
