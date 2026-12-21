@@ -368,17 +368,17 @@ public final class Constants {
     // Swerve X2i modules powered by CTRE Kraken X60 (TalonFX) motors and CTRE CANcoders.
     public static final class DriveConstants {
         public static final double kMaxSpeedMetersPerSecond = 3.0; // Safe initial cap for offseason testing; raise to 4.8-5.2 m/s for competition (X2 12T free speed ~5.62 m/s)
-        public static final double kMaxAngularSpeed = 2.0 * Math.PI; // radians per second (safe cap; raise to 3*PI once tuned)
+        public static final double kMaxAngularSpeed = 1.25 * Math.PI; // radians per second (smooth bring-up cap; raise to 2-3*PI once tuned)
     
         public static final double kDirectionSlewRate = 1.2; // radians per second
         public static final double kMagnitudeIncreaseSlewRate = 1.5; // normalized speed per second (0 -> 100% in ~0.67s; protects gears & battery)
         public static final double kMagnitudeDecreaseSlewRate = 3.0; // normalized speed per second (crisp braking)
-        public static final double kRotationalIncreaseSlewRate = 1.5; // normalized rot per second
+        public static final double kRotationalIncreaseSlewRate = 1.2; // normalized rot per second
         public static final double kRotationalDecreaseSlewRate = 3.0; // normalized rot per second
 
         // Driving Parameters for PRECISION DrivingMode.  This is a slower mode for more precise positioning.
         public static final double kMaxSpeedMetersPerSecondPM = 1.6; //4.5; 1.0 in the lab // Limit how violently swerve works
-        public static final double kMaxAngularSpeedPM = 1 * Math.PI; // radians per second
+        public static final double kMaxAngularSpeedPM = 0.75 * Math.PI; // radians per second
     
         public static final double kDirectionSlewRatePM = 0.6; // radians per second
         public static final double kMagnitudeIncreaseSlewRatePM = 0.8; // normalized speed per second
@@ -611,14 +611,15 @@ public final class Constants {
         // Steer Kraken X60 Slot 0 gains for Phoenix 6 PositionVoltage (SensorToMechanismRatio = 1.0, ContinuousWrap = true).
         // Units: kS in Volts, kP in Volts / azimuth rotation error, kD in Volts / (azimuth rot/s).
         public static final double kTurningS = 0.10;
-        public static final double kTurningP = 36.0;
+        public static final double kTurningP = 18.0;
         public static final double kTurningI = 0.0;
-        public static final double kTurningD = 0.4;
+        public static final double kTurningD = 0.6;
 
         // Voltage caps, neutral deadband, and anti-spike closed-loop ramp for hardware safety
         public static final double kDrivingPeakVoltage = 12.0;
-        public static final double kTurningPeakVoltage = 8.0; // Caps azimuth voltage to prevent violent runaway if inverted during bring-up
+        public static final double kTurningPeakVoltage = 5.0; // Smooth azimuth cap during bring-up (raise to 8-10V once tuned)
         public static final double kDrivingClosedLoopRampPeriodSeconds = 0.02; // 20 ms ramp softens instantaneous Kraken inrush spikes
+        public static final double kTurningClosedLoopRampPeriodSeconds = 0.02; // 20 ms ramp smooths azimuth step responses
         public static final double kNeutralDeadband = 0.01; // 1% deadband prevents motor hum/jitter at zero setpoint
 
         // Steer Kraken X60 Slot 0 gains for Phoenix Pro PositionTorqueCurrentFOC (used when

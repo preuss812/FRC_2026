@@ -177,6 +177,10 @@ public class SwerveX2iModule {
     steerConfig.MotorOutput.DutyCycleNeutralDeadband = ModuleConstants.kNeutralDeadband;
     steerConfig.Voltage.PeakForwardVoltage = ModuleConstants.kTurningPeakVoltage;
     steerConfig.Voltage.PeakReverseVoltage = -ModuleConstants.kTurningPeakVoltage;
+    steerConfig.ClosedLoopRamps.VoltageClosedLoopRampPeriod =
+        ModuleConstants.kTurningClosedLoopRampPeriodSeconds;
+    steerConfig.ClosedLoopRamps.TorqueClosedLoopRampPeriod =
+        ModuleConstants.kTurningClosedLoopRampPeriodSeconds;
     steerConfig.Feedback.FeedbackRemoteSensorID = turningEncoderCANId;
     steerConfig.Feedback.FeedbackSensorSource = RioConstants.kUsePhoenixPro
         ? FeedbackSensorSourceValue.FusedCANcoder
