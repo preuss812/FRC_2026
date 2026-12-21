@@ -15,6 +15,7 @@ import choreo.trajectory.Trajectory;
 import edu.wpi.first.cameraserver.CameraServer;
 import edu.wpi.first.networktables.NetworkTable;
 import edu.wpi.first.networktables.NetworkTableInstance;
+import edu.wpi.first.wpilibj.DataLogManager;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj.TimedRobot;
@@ -23,6 +24,8 @@ import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import frc.robot.Constants.ModuleConstants;
+import frc.robot.Constants.RioConstants;
 import frc.robot.subsystems.DriveSubsystemSRX.DrivingMode;
 
 /**
@@ -65,6 +68,22 @@ public class Robot extends TimedRobot {
    */
   @Override
   public void robotInit() {
+    RobotController.setBrownoutVoltage(RioConstants.kBrownoutVoltage);
+
+    if (RioConstants.kEnableDataLogging) {
+      DataLogManager.start();
+      DriverStation.startDataLog(DataLogManager.getLog());
+    }
+
+    SmartDashboard.putNumber("RIO2 Brownout Voltage (V)", RioConstants.kBrownoutVoltage);
+    SmartDashboard.putString("Swerve X2i Ratio", ModuleConstants.kDriveRatio.name());
+    SmartDashboard.putBoolean("Phoenix Pro Enabled", RioConstants.kUsePhoenixPro);
+    String phoenixControlMode = !RioConstants.kUsePhoenixPro
+        ? "Free Non-FOC Voltage"
+        : (RioConstants.kUseTorqueCurrentFOC ? "Pro TorqueCurrentFOC" : "Pro FOC Voltage");
+    SmartDashboard.putString("Phoenix Control Mode", phoenixControlMode);
+    SmartDashboard.putBoolean("Gyro Enabled", RioConstants.kUseGyro);
+
     // Instantiate our RobotContainer.  This will perform all our button bindings, and put our
     // autonomous chooser on the dashboard.
     NetworkTableInstance ntinst = NetworkTableInstance.getDefault();
@@ -95,6 +114,10 @@ public class Robot extends TimedRobot {
     // block in order for anything in the Command-based framework to work.
     CommandScheduler.getInstance().run();
     SmartDashboard.putNumber("Battery Voltage", RobotController.getBatteryVoltage());
+    SmartDashboard.putBoolean("Browned Out", RobotController.isBrownedOut());
+    var canStatus = RobotController.getCANStatus();
+    SmartDashboard.putNumber("CAN Bus Utilization %", canStatus.percentBusUtilization * 100.0);
+    SmartDashboard.putNumber("CAN Errors", canStatus.transmitErrorCount + canStatus.receiveErrorCount);
     // In a periodic method (e.g., robotPeriodic() or teleopPeriodic())
   }
 
@@ -103,6 +126,7 @@ public class Robot extends TimedRobot {
    */
   @Override
   public void disabledInit() {
+    RobotContainer.m_robotDrive.stop();
   }
 
   @Override
@@ -146,7 +170,8 @@ public class Robot extends TimedRobot {
     // Reset the timer for teleop.
     m_timer.reset();
     m_timer.start();
-    // Ensure that at startup, the robot is in a known speed mode.
+    // Sync wheel angles & reset slew limiters so nothing twitches on enable, then enter SPEED mode.
+    RobotContainer.m_robotDrive.stop();
     RobotContainer.m_robotDrive.setDrivingMode(DrivingMode.SPEED);
   }
 
@@ -163,6 +188,7 @@ public class Robot extends TimedRobot {
   public void testInit() {
     // Cancels all running commands at the start of test mode.
     CommandScheduler.getInstance().cancelAll();
+    RobotContainer.m_robotDrive.stop();
   }
 
   /**
