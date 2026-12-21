@@ -116,7 +116,24 @@ class SwerveX2iConstantsTest {
     }
 
     @Test
-    void swerveCanIdsAreUniqueAndDoNotCollideWithMechanisms() {
+    void swerveCanIdsAreUniqueAndMatchPhysicalLayout() {
+        // Verify exact physical swerve layout (FRONT = RSL/roboRIO, BACK = Battery/Breakers)
+        assertEquals(36, DriveConstants.kFrontLeftDrivingCanId);
+        assertEquals(31, DriveConstants.kFrontLeftTurningCanId);
+        assertEquals(38, DriveConstants.kFrontLeftTurningEncoderCanId);
+
+        assertEquals(34, DriveConstants.kFrontRightDrivingCanId);
+        assertEquals(32, DriveConstants.kFrontRightTurningCanId);
+        assertEquals(39, DriveConstants.kFrontRightTurningEncoderCanId);
+
+        assertEquals(37, DriveConstants.kRearLeftDrivingCanId);
+        assertEquals(35, DriveConstants.kRearLeftTurningCanId);
+        assertEquals(41, DriveConstants.kRearLeftTurningEncoderCanId);
+
+        assertEquals(30, DriveConstants.kRearRightDrivingCanId);
+        assertEquals(33, DriveConstants.kRearRightTurningCanId);
+        assertEquals(40, DriveConstants.kRearRightTurningEncoderCanId);
+
         int[] swerveIds = {
             DriveConstants.kFrontLeftDrivingCanId,
             DriveConstants.kFrontRightDrivingCanId,
@@ -138,7 +155,9 @@ class SwerveX2iConstantsTest {
         }
         assertEquals(12, uniqueSwerveIds.size());
 
-        int[] mechanismAndPowerIds = {
+        // All REV mechanism controllers must have unique IDs among themselves (note: CTRE CANcoder 40
+        // and legacy REV SparkMax kIntakeMoterPlus 40 use distinct CAN manufacturer/device-type IDs).
+        int[] revMechanismIds = {
             CANConstants.kIntakeMoterPlus,
             CANConstants.kIntakeMotor,
             CANConstants.kFollowerMotor,
@@ -147,17 +166,17 @@ class SwerveX2iConstantsTest {
             CANConstants.kIndexerMotor,
             CANConstants.kIntakeDeploymentMotor,
             CANConstants.kBellyMotor1,
-            CANConstants.kBellyMotor2,
-            CANConstants.kPDP,
-            1 // REV PDH CAN ID instantiated in RobotContainer
+            CANConstants.kBellyMotor2
         };
 
-        for (int id : mechanismAndPowerIds) {
-            assertFalse(
-                uniqueSwerveIds.contains(id),
-                "Swerve CAN ID collision with mechanism/power CAN ID: " + id
-            );
+        Set<Integer> uniqueRevIds = new HashSet<>();
+        for (int id : revMechanismIds) {
+            assertTrue(uniqueRevIds.add(id), "Duplicate REV mechanism CAN ID detected: " + id);
         }
+
+        // Power distribution IDs must not collide with any swerve device ID
+        assertFalse(uniqueSwerveIds.contains(CANConstants.kPDP));
+        assertFalse(uniqueSwerveIds.contains(1)); // REV PDH CAN ID instantiated in RobotContainer
     }
 
     @Test

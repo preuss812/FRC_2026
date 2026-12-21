@@ -36,18 +36,18 @@ All swerve devices sit on `CANConstants.kSwerveCanBus` (`CANBus.roboRIO()` by de
 | CAN ID | Device | Subsystem / Role | Constant |
 |---:|---|---|---|
 | **1** | REV PDH | Power Distribution Hub | Instantiated in `RobotContainer.java` (`kPDP = 0` in `CANConstants` is legacy) |
-| **21** | Kraken X60 (TalonFX) | Front Right **Steer / Rotate** | `CANConstants.kSwerveRightFrontRotate` |
-| **22** | Kraken X60 (TalonFX) | Front Right **Drive** | `CANConstants.kSwerveRightFrontDrive` |
-| **23** | Kraken X60 (TalonFX) | Rear Right **Steer / Rotate** | `CANConstants.kSwerveRightRearRotate` |
-| **24** | Kraken X60 (TalonFX) | Rear Right **Drive** | `CANConstants.kSwerveRightRearDrive` |
-| **25** | Kraken X60 (TalonFX) | Rear Left **Steer / Rotate** | `CANConstants.kSwerveLeftRearRotate` |
-| **26** | Kraken X60 (TalonFX) | Rear Left **Drive** | `CANConstants.kSwerveLeftRearDrive` |
-| **27** | Kraken X60 (TalonFX) | Front Left **Steer / Rotate** | `CANConstants.kSwerveLeftFrontRotate` |
-| **28** | Kraken X60 (TalonFX) | Front Left **Drive** | `CANConstants.kSwerveLeftFrontDrive` |
-| **32** | CTRE CANcoder | Front Right **Azimuth** | `CANConstants.kSwerveRightFrontCANCoder` |
-| **34** | CTRE CANcoder | Rear Right **Azimuth** | `CANConstants.kSwerveRightRearCANCoder` |
-| **36** | CTRE CANcoder | Rear Left **Azimuth** | `CANConstants.kSwerveLeftRearCANCoder` |
+| **30** | Kraken X60 (TalonFX) | Back Right **Drive** (BR edge) | `CANConstants.kSwerveRightRearDrive` |
+| **31** | Kraken X60 (TalonFX) | Front Left **Steer / Rotate** (FL edge) | `CANConstants.kSwerveLeftFrontRotate` |
+| **32** | Kraken X60 (TalonFX) | Front Right **Steer / Rotate** (FR edge) | `CANConstants.kSwerveRightFrontRotate` |
+| **33** | Kraken X60 (TalonFX) | Back Right **Steer / Rotate** (BR edge) | `CANConstants.kSwerveRightRearRotate` |
+| **34** | Kraken X60 (TalonFX) | Front Right **Drive** (FR edge) | `CANConstants.kSwerveRightFrontDrive` |
+| **35** | Kraken X60 (TalonFX) | Back Left **Steer / Rotate** (BL edge) | `CANConstants.kSwerveLeftRearRotate` |
+| **36** | Kraken X60 (TalonFX) | Front Left **Drive** (Front edge) | `CANConstants.kSwerveLeftFrontDrive` |
+| **37** | Kraken X60 (TalonFX) | Back Left **Drive** (Back edge) | `CANConstants.kSwerveLeftRearDrive` |
 | **38** | CTRE CANcoder | Front Left **Azimuth** | `CANConstants.kSwerveLeftFrontCANCoder` |
+| **39** | CTRE CANcoder | Front Right **Azimuth** | `CANConstants.kSwerveRightFrontCANCoder` |
+| **40** | CTRE CANcoder | Back Right **Azimuth** *(separate CAN device type from REV ID 40)* | `CANConstants.kSwerveRightRearCANCoder` |
+| **41** | CTRE CANcoder | Back Left **Azimuth** | `CANConstants.kSwerveLeftRearCANCoder` |
 | **40** | REV Controller | Intake Motor Plus | `CANConstants.kIntakeMoterPlus` |
 | **43** | REV Controller | Intake Motor | `CANConstants.kIntakeMotor` |
 | **44** | REV Controller | Follower Motor (reserved) | `CANConstants.kFollowerMotor` |
@@ -99,14 +99,14 @@ Zero all 4 azimuth offsets before enabling closed-loop steering:
 2. Physically align all 4 wheels straight **forward (+X)** using a straightedge/board across the wheel pairs.
    - Ensure the bevel gears on all 4 modules face consistently (e.g., all inward or all outward symmetrically — record which way you choose, because it determines drive inversion).
 3. Open **Phoenix Tuner X** and connect to the roboRIO.
-4. For each CANcoder (`32`, `34`, `36`, `38`):
+4. For each CANcoder (`38`, `39`, `41`, `40`):
    - Make sure the Tuner X Magnet Offset is `0.0` (so you read the true raw position) **OR** read `Absolute Position` after zeroing the offset in Tuner X.
    - Record the raw `Absolute Position` in **rotations** (range `[-0.5, 0.5)`).
 5. Enter the **negated** value for each module in `DriveConstants` (`Constants.java`):
    - CANcoder `38` (Front Left): `kFrontLeftEncoderOffsetRotations = -(rawFL)`
-   - CANcoder `32` (Front Right): `kFrontRightEncoderOffsetRotations = -(rawFR)`
-   - CANcoder `36` (Rear Left): `kRearLeftEncoderOffsetRotations = -(rawRL)`
-   - CANcoder `34` (Rear Right): `kRearRightEncoderOffsetRotations = -(rawRR)`
+   - CANcoder `39` (Front Right): `kFrontRightEncoderOffsetRotations = -(rawFR)`
+   - CANcoder `41` (Back Left): `kRearLeftEncoderOffsetRotations = -(rawRL)`
+   - CANcoder `40` (Back Right): `kRearRightEncoderOffsetRotations = -(rawRR)`
 6. Keep `kFrontLeftChassisAngularOffset` .. `kBackRightChassisAngularOffset` at `0.0` when using CANcoder magnet offsets.
 7. Redeploy code and verify in SmartDashboard / AdvantageScope / Phoenix Tuner X that all 4 module angles read `0.0 ± 0.01` rotations when aligned straight forward.
 

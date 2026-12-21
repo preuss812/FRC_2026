@@ -68,20 +68,25 @@ public final class Constants {
         // roboRIO 2 built-in CAN bus ("rio"). Change to new CANBus("canivore") if a CANivore is added.
         public static final CANBus kSwerveCanBus = CANBus.roboRIO();
 
-        public static final int kSwerveRightRearRotate = 23;
-        public static final int kSwerveRightRearDrive = 24;
-        public static final int kSwerveRightRearCANCoder = 34;
+        // Swerve X2i CAN ID map (FRONT = RSL / roboRIO, BACK = Battery / Breakers):
+        //   FL: Drive=36 (Front edge), Steer=31 (FL edge), CANcoder=38
+        //   FR: Drive=34 (FR edge),    Steer=32 (FR edge), CANcoder=39
+        //   BL: Drive=37 (Back edge),  Steer=35 (BL edge), CANcoder=41
+        //   BR: Drive=30 (BR edge),    Steer=33 (BR edge), CANcoder=40
+        public static final int kSwerveRightRearRotate = 33;
+        public static final int kSwerveRightRearDrive = 30;
+        public static final int kSwerveRightRearCANCoder = 40;
 
-        public static final int kSwerveRightFrontRotate = 21;
-        public static final int kSwerveRightFrontDrive = 22;
-        public static final int kSwerveRightFrontCANCoder = 32;
+        public static final int kSwerveRightFrontRotate = 32;
+        public static final int kSwerveRightFrontDrive = 34;
+        public static final int kSwerveRightFrontCANCoder = 39;
 
-        public static final int kSwerveLeftRearRotate = 25;
-        public static final int kSwerveLeftRearDrive = 26;
-        public static final int kSwerveLeftRearCANCoder = 36;
+        public static final int kSwerveLeftRearRotate = 35;
+        public static final int kSwerveLeftRearDrive = 37;
+        public static final int kSwerveLeftRearCANCoder = 41;
 
-        public static final int kSwerveLeftFrontRotate = 27;
-        public static final int kSwerveLeftFrontDrive = 28;
+        public static final int kSwerveLeftFrontRotate = 31;
+        public static final int kSwerveLeftFrontDrive = 36;
         public static final int kSwerveLeftFrontCANCoder = 38;
 
         //public static final int kShooterMotor2 = 40;// unused
