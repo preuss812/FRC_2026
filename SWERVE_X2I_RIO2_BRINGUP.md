@@ -36,14 +36,14 @@ All swerve devices sit on `CANConstants.kSwerveCanBus` (`CANBus.roboRIO()` by de
 | CAN ID | Device | Subsystem / Role | Constant |
 |---:|---|---|---|
 | **1** | REV PDH | Power Distribution Hub | Instantiated in `RobotContainer.java` (`kPDP = 0` in `CANConstants` is legacy) |
-| **30** | Kraken X60 (TalonFX) | Back Right **Drive** (BR edge) | `CANConstants.kSwerveRightRearDrive` |
-| **31** | Kraken X60 (TalonFX) | Front Left **Steer / Rotate** (FL edge) | `CANConstants.kSwerveLeftFrontRotate` |
-| **32** | Kraken X60 (TalonFX) | Front Right **Steer / Rotate** (FR edge) | `CANConstants.kSwerveRightFrontRotate` |
-| **33** | Kraken X60 (TalonFX) | Back Right **Steer / Rotate** (BR edge) | `CANConstants.kSwerveRightRearRotate` |
-| **34** | Kraken X60 (TalonFX) | Front Right **Drive** (FR edge) | `CANConstants.kSwerveRightFrontDrive` |
-| **35** | Kraken X60 (TalonFX) | Back Left **Steer / Rotate** (BL edge) | `CANConstants.kSwerveLeftRearRotate` |
-| **36** | Kraken X60 (TalonFX) | Front Left **Drive** (Front edge) | `CANConstants.kSwerveLeftFrontDrive` |
-| **37** | Kraken X60 (TalonFX) | Back Left **Drive** (Back edge) | `CANConstants.kSwerveLeftRearDrive` |
+| **30** | Kraken X60 (TalonFX) | Back Right **Drive** | `CANConstants.kSwerveRightRearDrive` |
+| **31** | Kraken X60 (TalonFX) | Front Left **Steer / Rotate** | `CANConstants.kSwerveLeftFrontRotate` |
+| **32** | Kraken X60 (TalonFX) | Front Right **Drive** | `CANConstants.kSwerveRightFrontDrive` |
+| **33** | Kraken X60 (TalonFX) | Back Right **Steer / Rotate** | `CANConstants.kSwerveRightRearRotate` |
+| **34** | Kraken X60 (TalonFX) | Front Right **Steer / Rotate** | `CANConstants.kSwerveRightFrontRotate` |
+| **35** | Kraken X60 (TalonFX) | Back Left **Steer / Rotate** | `CANConstants.kSwerveLeftRearRotate` |
+| **36** | Kraken X60 (TalonFX) | Front Left **Drive** | `CANConstants.kSwerveLeftFrontDrive` |
+| **37** | Kraken X60 (TalonFX) | Back Left **Drive** | `CANConstants.kSwerveLeftRearDrive` |
 | **38** | CTRE CANcoder | Front Left **Azimuth** | `CANConstants.kSwerveLeftFrontCANCoder` |
 | **39** | CTRE CANcoder | Front Right **Azimuth** | `CANConstants.kSwerveRightFrontCANCoder` |
 | **40** | CTRE CANcoder | Back Right **Azimuth** *(separate CAN device type from REV ID 40)* | `CANConstants.kSwerveRightRearCANCoder` |

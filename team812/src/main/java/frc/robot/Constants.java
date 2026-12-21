@@ -69,16 +69,16 @@ public final class Constants {
         public static final CANBus kSwerveCanBus = CANBus.roboRIO();
 
         // Swerve X2i CAN ID map (FRONT = RSL / roboRIO, BACK = Battery / Breakers):
-        //   FL: Drive=36 (Front edge), Steer=31 (FL edge), CANcoder=38
-        //   FR: Drive=34 (FR edge),    Steer=32 (FR edge), CANcoder=39
-        //   BL: Drive=37 (Back edge),  Steer=35 (BL edge), CANcoder=41
-        //   BR: Drive=30 (BR edge),    Steer=33 (BR edge), CANcoder=40
+        //   FL: Drive=36, Steer=31, CANcoder=38
+        //   FR: Drive=32, Steer=34, CANcoder=39
+        //   BL: Drive=37, Steer=35, CANcoder=41
+        //   BR: Drive=30, Steer=33, CANcoder=40
         public static final int kSwerveRightRearRotate = 33;
         public static final int kSwerveRightRearDrive = 30;
         public static final int kSwerveRightRearCANCoder = 40;
 
-        public static final int kSwerveRightFrontRotate = 32;
-        public static final int kSwerveRightFrontDrive = 34;
+        public static final int kSwerveRightFrontRotate = 34;
+        public static final int kSwerveRightFrontDrive = 32;
         public static final int kSwerveRightFrontCANCoder = 39;
 
         public static final int kSwerveLeftRearRotate = 35;

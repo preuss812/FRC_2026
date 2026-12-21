@@ -122,8 +122,8 @@ class SwerveX2iConstantsTest {
         assertEquals(31, DriveConstants.kFrontLeftTurningCanId);
         assertEquals(38, DriveConstants.kFrontLeftTurningEncoderCanId);
 
-        assertEquals(34, DriveConstants.kFrontRightDrivingCanId);
-        assertEquals(32, DriveConstants.kFrontRightTurningCanId);
+        assertEquals(32, DriveConstants.kFrontRightDrivingCanId);
+        assertEquals(34, DriveConstants.kFrontRightTurningCanId);
         assertEquals(39, DriveConstants.kFrontRightTurningEncoderCanId);
 
         assertEquals(37, DriveConstants.kRearLeftDrivingCanId);
