@@ -417,10 +417,9 @@ public final class Constants {
         public static final double kRearLeftEncoderOffsetRotations = 0.069;
         public static final double kRearRightEncoderOffsetRotations = 0.322;
 
-        // Per-module drive motor inversions (Swerve X2i has inverted drive motors; verify on blocks during bring-up).
-        // Typically left and right modules are mirrored if bevel gears face inward/outward symmetrically.
+        // Per-module drive motor inversions (verified on chassis: FR/CANcoder 39 flipped to match FL/BL/BR).
         public static final InvertedValue kFrontLeftDriveInverted = InvertedValue.CounterClockwise_Positive;
-        public static final InvertedValue kFrontRightDriveInverted = InvertedValue.Clockwise_Positive;
+        public static final InvertedValue kFrontRightDriveInverted = InvertedValue.CounterClockwise_Positive;
         public static final InvertedValue kRearLeftDriveInverted = InvertedValue.CounterClockwise_Positive;
         public static final InvertedValue kRearRightDriveInverted = InvertedValue.Clockwise_Positive;
 
@@ -618,8 +617,8 @@ public final class Constants {
         public static final double kTurningD = 0.6;
 
         // Voltage caps, neutral deadband, and anti-spike closed-loop ramp for hardware safety
-        public static final double kDrivingPeakVoltage = 3.5; // Crawl-test cap so unbolted chassis cannot lurch (raise to 12.0V when bolted)
-        public static final double kTurningPeakVoltage = 3.5; // Gentle azimuth cap during unbolted testing (raise to 8-10V when bolted)
+        public static final double kDrivingPeakVoltage = 4.0; // Crawl-test cap so unbolted chassis cannot lurch (raise to 12.0V when bolted)
+        public static final double kTurningPeakVoltage = 6.5; // Strong enough to hold wheel angles cleanly against floor scrub
         public static final double kDrivingClosedLoopRampPeriodSeconds = 0.02; // 20 ms ramp softens instantaneous Kraken inrush spikes
         public static final double kTurningClosedLoopRampPeriodSeconds = 0.02; // 20 ms ramp smooths azimuth step responses
         public static final double kNeutralDeadband = 0.01; // 1% deadband prevents motor hum/jitter at zero setpoint
