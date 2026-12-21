@@ -303,6 +303,24 @@ public class RobotContainer {
       )
     );
 
+    // D-Pad (POV) drift-free straight / cardinal drive test buttons (hold to move at 1.0 m/s, release to stop)
+    new POVButton(m_driverController, 0).whileTrue(
+      new RunCommand(() -> m_robotDrive.drive(1.0, 0.0, 0.0, false), m_robotDrive)
+          .finallyDo(m_robotDrive::quiesce)
+    );
+    new POVButton(m_driverController, 180).whileTrue(
+      new RunCommand(() -> m_robotDrive.drive(-1.0, 0.0, 0.0, false), m_robotDrive)
+          .finallyDo(m_robotDrive::quiesce)
+    );
+    new POVButton(m_driverController, 270).whileTrue(
+      new RunCommand(() -> m_robotDrive.drive(0.0, 1.0, 0.0, false), m_robotDrive)
+          .finallyDo(m_robotDrive::quiesce)
+    );
+    new POVButton(m_driverController, 90).whileTrue(
+      new RunCommand(() -> m_robotDrive.drive(0.0, -1.0, 0.0, false), m_robotDrive)
+          .finallyDo(m_robotDrive::quiesce)
+    );
+
     /*
     // Left Joystick button 11 drives to apriltag 19.  This is just for testing.
     new JoystickButton(leftJoystick, 11).whileTrue(
