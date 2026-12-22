@@ -7,7 +7,9 @@ import edu.wpi.first.hal.HAL;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import edu.wpi.first.math.kinematics.SwerveModuleState;
 import frc.robot.Constants.DriveConstants;
+import frc.robot.Constants.ModuleConstants;
 import frc.robot.Constants.OIConstants;
 import frc.robot.subsystems.DriveSubsystemSRX;
 import frc.robot.subsystems.DriveSubsystemSRX.DrivingMode;
@@ -76,6 +78,85 @@ class DriveSmoothnessTest {
           ? DriveConstants.kMaxSpeedMetersPerSecond
           : DriveConstants.kMaxSpeedMetersPerSecondPM;
       assertEquals(expected, vx(), 1e-6);
+    }
+  }
+
+  @Test
+  void agileModeReachesItsLowerTopSpeedAndStopsAlmostInstantly() {
+    m_drive.setDrivingMode(DrivingMode.AGILE);
+    assertTrue(DriveConstants.kMaxSpeedMetersPerSecondAgile < DriveConstants.kMaxSpeedMetersPerSecond);
+    runTeleop(6, 1.0, 0.0, 0.0); // 0.12 s
+    assertEquals(DriveConstants.kMaxSpeedMetersPerSecondAgile, vx(), 1e-6);
+    runTeleop(12, -1.0, 0.0, 0.0);
+    assertEquals(-DriveConstants.kMaxSpeedMetersPerSecondAgile, vx(), 1e-6);
+    runTeleop(6, 0.0, 0.0, 0.0);
+    assertEquals(0.0, vx(), 1e-6);
+    runTeleop(6, 0.0, 0.0, 1.0);
+    assertEquals(DriveConstants.kMaxAngularSpeedAgile, omega(), 1e-6);
+  }
+
+  @Test
+  void leavingAgileRestoresTheGentleModes() {
+    runTeleop(60, 1.0, 0.0, 0.0);
+    m_drive.setDrivingMode(DrivingMode.AGILE);
+    runTeleop(10, 1.0, 0.0, 0.0);
+    assertEquals(DriveConstants.kMaxSpeedMetersPerSecondAgile, vx(), 1e-6);
+    m_drive.setDrivingMode(DrivingMode.SPEED);
+    double before = vx();
+    runTeleop(1, 1.0, 0.0, 0.0);
+    assertEquals(before + DT * DriveConstants.kMagnitudeIncreaseSlewRate
+        * DriveConstants.kMaxSpeedMetersPerSecond, vx(), 1e-6);
+    m_drive.setDrivingMode(DrivingMode.PRECISION);
+    runTeleop(80, 1.0, 0.0, 0.0);
+    assertEquals(DriveConstants.kMaxSpeedMetersPerSecondPM, vx(), 1e-6);
+  }
+
+  /** Speeds the wheels are really asked for, after the wheel speed cap. */
+  private ChassisSpeeds requestedByWheels() {
+    return DriveConstants.kDriveKinematics.toChassisSpeeds(m_drive.getRequestedModuleStates());
+  }
+
+  @Test
+  void fastTurnSpinsInstantlyAtFullSpeedWithoutSlowingDown() {
+    m_drive.setDrivingMode(DrivingMode.FAST_TURN);
+    runTeleop(1, 1.0, 0.0, 0.0); // translation still ramps exactly like SPEED
+    assertEquals(DT * DriveConstants.kMagnitudeIncreaseSlewRate * DriveConstants.kMaxSpeedMetersPerSecond,
+        vx(), 1e-6);
+    runTeleop(60, 1.0, 0.0, 0.0);
+    for (int i = 0; i < 6; i++) { // 0.12 s
+      runTeleop(1, 1.0, 0.0, 1.0);
+      ChassisSpeeds s = requestedByWheels();
+      assertEquals(DriveConstants.kMaxSpeedMetersPerSecond,
+          Math.hypot(s.vxMetersPerSecond, s.vyMetersPerSecond), 0.01);
+    }
+    assertEquals(DriveConstants.kMaxAngularSpeed, requestedByWheels().omegaRadiansPerSecond, 0.01);
+    for (SwerveModuleState state : m_drive.getRequestedModuleStates()) {
+      assertTrue(Math.abs(state.speedMetersPerSecond) < ModuleConstants.kDriveWheelFreeSpeedMetersPerSecond);
+    }
+    runTeleop(6, 1.0, 0.0, 0.0);
+    assertEquals(0.0, omega(), 1e-6);
+  }
+
+  @Test
+  void speedModeKeepsItsWheelSpeedCapAndGentleTurning() {
+    runTeleop(60, 1.0, 0.0, 0.0);
+    runTeleop(1, 1.0, 0.0, 1.0);
+    assertEquals(DT * DriveConstants.kRotationalIncreaseSlewRate * DriveConstants.kMaxAngularSpeed, omega(), 1e-6);
+    runTeleop(80, 1.0, 0.0, 1.0);
+    for (SwerveModuleState state : m_drive.getRequestedModuleStates()) {
+      assertTrue(Math.abs(state.speedMetersPerSecond) <= DriveConstants.kMaxSpeedMetersPerSecond + 1e-6);
+    }
+  }
+
+  @Test
+  void cyclingStepsThroughEveryModeInOrderAndLoops() {
+    assertEquals(DrivingMode.SPEED, m_drive.getDrivingMode());
+    for (int loop = 0; loop < 2; loop++) {
+      for (DrivingMode expected : new DrivingMode[] {
+          DrivingMode.FAST_TURN, DrivingMode.AGILE, DrivingMode.PRECISION, DrivingMode.SPEED}) {
+        m_drive.cycleDrivingMode();
+        assertEquals(expected, m_drive.getDrivingMode());
+      }
     }
   }
 

@@ -251,9 +251,9 @@ public class RobotContainer {
       new InstantCommand(()->m_robotDrive.setDrivingMode(DrivingMode.SPEED))
     );
     
-    // Xbox start button puts thte robot in slow/precision driving mode.
+    // Each press of the Xbox back button steps to the next mode: speed -> fast turn -> agile -> precision -> speed.
     new JoystickButton(m_driverController, Button.kBack.value).onTrue(
-      new InstantCommand(()->m_robotDrive.setDrivingMode(DrivingMode.PRECISION))
+      new InstantCommand(m_robotDrive::cycleDrivingMode)
     );
 
     // Right bumper puts the robot in a mode where the left stick controls translation but the robot automatically faces the hub.

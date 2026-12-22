@@ -93,7 +93,6 @@ public class DriveSubsystemSRX extends SubsystemBase {
     new SwerveModuleState()
   };
 
-  @SuppressWarnings("unused")
   private SwerveModuleState[] m_statesRequested = m_statesMeasured;
 
   @SuppressWarnings("unused")
@@ -123,8 +122,11 @@ public class DriveSubsystemSRX extends SubsystemBase {
 
   private ChassisSpeeds m_robotCentricChassisSpeeds = new ChassisSpeeds();
 
+  /** Driving modes, in the order {@link #cycleDrivingMode} steps through them. */
   public enum DrivingMode {
     SPEED,
+    FAST_TURN,
+    AGILE,
     PRECISION
   }
   // Default driving mode and associated constants to SPEED mode.
@@ -375,10 +377,15 @@ public class DriveSubsystemSRX extends SubsystemBase {
     double ySpeedDelivered = m_currentYSpeed * maxSpeedMetersPerSecond;
     double rotDelivered = m_currentRotation * maxAngularSpeed + extraOmega;
 
-    // Just after switching to PRECISION the robot is still slowing down from a higher speed, so let the
+    // Just after switching to a slower mode the robot is still slowing down from a higher speed, so let the
     // wheel speed cap follow it down instead of chopping the speed in a single loop.
     double wheelSpeedLimit =
         Math.max(maxSpeedMetersPerSecond, Math.hypot(xSpeedDelivered, ySpeedDelivered));
+    if (drivingMode == DrivingMode.FAST_TURN) {
+      // The normal cap makes room for spin by cutting translation, which would jerk the robot when the
+      // spin arrives this fast. Let the outer wheels go faster instead so both happen in full.
+      wheelSpeedLimit = Math.max(wheelSpeedLimit, DriveConstants.kFullSpeedPlusSpinWheelSpeed);
+    }
     driveChassis(xSpeedDelivered, ySpeedDelivered, rotDelivered, fieldRelative, wheelSpeedLimit);
   }
 
@@ -522,6 +529,11 @@ public class DriveSubsystemSRX extends SubsystemBase {
     m_statesRequested = desiredStates;
   }
 
+  /** Returns the module states last requested, after wheel speed limiting. */
+  public SwerveModuleState[] getRequestedModuleStates() {
+    return m_statesRequested;
+  }
+
   /** Resets the drive encoders to currently read a position of 0. */
   public void resetEncoders() {
     m_frontLeft.resetEncoders();
@@ -608,9 +620,11 @@ public class DriveSubsystemSRX extends SubsystemBase {
   }
 
   /**
-   * setDrivingMode - Select the driving mode for the robot.  The driving mode is either SPEED or PRECISION.
+   * setDrivingMode - Select the driving mode for the robot.  The driving mode is SPEED, PRECISION, AGILE or FAST_TURN.
    * in PRECISION mode the robot will drive and accelerate more slowly and with more control.
-   * @param drivingMode - SPEED or PRECISION
+   * In AGILE mode the top speed is lower than SPEED but the robot reaches it, and stops, almost instantly.
+   * FAST_TURN mode drives like SPEED but starts and stops spinning almost instantly.
+   * @param drivingMode - SPEED, PRECISION, AGILE or FAST_TURN
    * @return the previous drivingMode
    */
   public DrivingMode setDrivingMode(DrivingMode drivingMode) {
@@ -618,7 +632,7 @@ public class DriveSubsystemSRX extends SubsystemBase {
     this.drivingMode = drivingMode;
     double previousMaxSpeed = maxSpeedMetersPerSecond;
     double previousMaxAngularSpeed = maxAngularSpeed;
-    if (drivingMode == DrivingMode.SPEED) {
+    if (drivingMode == DrivingMode.SPEED || drivingMode == DrivingMode.FAST_TURN) {
       maxSpeedMetersPerSecond = DriveConstants.kMaxSpeedMetersPerSecond;
       maxAngularSpeed = DriveConstants.kMaxAngularSpeed;
 
@@ -626,12 +640,25 @@ public class DriveSubsystemSRX extends SubsystemBase {
 
       m_magIncreaseRateLimit = DriveConstants.kMagnitudeIncreaseSlewRate;
       m_magDecreaseRateLimit = DriveConstants.kMagnitudeDecreaseSlewRate;
+      boolean fastTurn = drivingMode == DrivingMode.FAST_TURN;
       m_rotLimiter = new ModifiedSlewRateLimiter(
-          DriveConstants.kRotationalIncreaseSlewRate,
-          DriveConstants.kRotationalDecreaseSlewRate,
+          fastTurn ? DriveConstants.kRotationalSlewRateFastTurn : DriveConstants.kRotationalIncreaseSlewRate,
+          fastTurn ? DriveConstants.kRotationalSlewRateFastTurn : DriveConstants.kRotationalDecreaseSlewRate,
           m_currentRotation);
 
-      SmartDashboard.putString("DriveMode", "SPEED");
+      SmartDashboard.putString("DriveMode", drivingMode.name());
+    } else if (drivingMode == DrivingMode.AGILE) {
+      maxSpeedMetersPerSecond = DriveConstants.kMaxSpeedMetersPerSecondAgile;
+      maxAngularSpeed = DriveConstants.kMaxAngularSpeedAgile;
+      rescaleCommandedSpeeds(previousMaxSpeed, previousMaxAngularSpeed);
+
+      m_magIncreaseRateLimit = DriveConstants.kMagnitudeSlewRateAgile;
+      m_magDecreaseRateLimit = DriveConstants.kMagnitudeSlewRateAgile;
+      m_rotLimiter = new ModifiedSlewRateLimiter(
+          DriveConstants.kRotationalSlewRateAgile,
+          DriveConstants.kRotationalSlewRateAgile,
+          m_currentRotation);
+      SmartDashboard.putString("DriveMode", "AGILE");
     } else /* if (drivingMode == DrivingMode.PRECISION) */ {
       maxSpeedMetersPerSecond = DriveConstants.kMaxSpeedMetersPerSecondPM;
       maxAngularSpeed = DriveConstants.kMaxAngularSpeedPM;
@@ -649,6 +676,12 @@ public class DriveSubsystemSRX extends SubsystemBase {
     return result;
   }
   
+  /** Switches to the next driving mode, going back to the first after the last. */
+  public void cycleDrivingMode() {
+    DrivingMode[] modes = DrivingMode.values();
+    setDrivingMode(modes[(drivingMode.ordinal() + 1) % modes.length]);
+  }
+
   /** Keeps the real speed (m/s, rad/s) unchanged when the max speeds change, so the robot can't jerk. */
   private void rescaleCommandedSpeeds(double previousMaxSpeed, double previousMaxAngularSpeed) {
     m_currentXSpeed *= previousMaxSpeed / maxSpeedMetersPerSecond;
@@ -658,7 +691,7 @@ public class DriveSubsystemSRX extends SubsystemBase {
 
   /**
    * getDrivingMode
-   * @return the current drivingMode either SPEED or PRECISION
+   * @return the current drivingMode: SPEED, PRECISION, AGILE or FAST_TURN
    */
   public DrivingMode getDrivingMode() {
     return drivingMode;
