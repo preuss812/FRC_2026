@@ -251,7 +251,7 @@ public class RobotContainer {
       new InstantCommand(()->m_robotDrive.setDrivingMode(DrivingMode.SPEED))
     );
     
-    // Each press of the Xbox back button steps to the next mode: speed -> fast turn -> agile -> precision -> speed.
+    // Each press of the Xbox back button steps to the next mode: speed -> full speed -> agile -> precision -> speed.
     new JoystickButton(m_driverController, Button.kBack.value).onTrue(
       new InstantCommand(m_robotDrive::cycleDrivingMode)
     );

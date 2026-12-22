@@ -125,7 +125,7 @@ public class DriveSubsystemSRX extends SubsystemBase {
   /** Driving modes, in the order {@link #cycleDrivingMode} steps through them. */
   public enum DrivingMode {
     SPEED,
-    FAST_TURN,
+    FULL_SPEED,
     AGILE,
     PRECISION
   }
@@ -381,11 +381,6 @@ public class DriveSubsystemSRX extends SubsystemBase {
     // wheel speed cap follow it down instead of chopping the speed in a single loop.
     double wheelSpeedLimit =
         Math.max(maxSpeedMetersPerSecond, Math.hypot(xSpeedDelivered, ySpeedDelivered));
-    if (drivingMode == DrivingMode.FAST_TURN) {
-      // The normal cap makes room for spin by cutting translation, which would jerk the robot when the
-      // spin arrives this fast. Let the outer wheels go faster instead so both happen in full.
-      wheelSpeedLimit = Math.max(wheelSpeedLimit, DriveConstants.kFullSpeedPlusSpinWheelSpeed);
-    }
     driveChassis(xSpeedDelivered, ySpeedDelivered, rotDelivered, fieldRelative, wheelSpeedLimit);
   }
 
@@ -620,11 +615,11 @@ public class DriveSubsystemSRX extends SubsystemBase {
   }
 
   /**
-   * setDrivingMode - Select the driving mode for the robot.  The driving mode is SPEED, PRECISION, AGILE or FAST_TURN.
+   * setDrivingMode - Select the driving mode for the robot.  The driving mode is SPEED, PRECISION, AGILE or FULL_SPEED.
    * in PRECISION mode the robot will drive and accelerate more slowly and with more control.
    * In AGILE mode the top speed is lower than SPEED but the robot reaches it, and stops, almost instantly.
-   * FAST_TURN mode drives like SPEED but starts and stops spinning almost instantly.
-   * @param drivingMode - SPEED, PRECISION, AGILE or FAST_TURN
+   * FULL_SPEED mode accelerates like SPEED but has no speed cap below what the motors can do.
+   * @param drivingMode - SPEED, PRECISION, AGILE or FULL_SPEED
    * @return the previous drivingMode
    */
   public DrivingMode setDrivingMode(DrivingMode drivingMode) {
@@ -632,7 +627,7 @@ public class DriveSubsystemSRX extends SubsystemBase {
     this.drivingMode = drivingMode;
     double previousMaxSpeed = maxSpeedMetersPerSecond;
     double previousMaxAngularSpeed = maxAngularSpeed;
-    if (drivingMode == DrivingMode.SPEED || drivingMode == DrivingMode.FAST_TURN) {
+    if (drivingMode == DrivingMode.SPEED) {
       maxSpeedMetersPerSecond = DriveConstants.kMaxSpeedMetersPerSecond;
       maxAngularSpeed = DriveConstants.kMaxAngularSpeed;
 
@@ -640,13 +635,25 @@ public class DriveSubsystemSRX extends SubsystemBase {
 
       m_magIncreaseRateLimit = DriveConstants.kMagnitudeIncreaseSlewRate;
       m_magDecreaseRateLimit = DriveConstants.kMagnitudeDecreaseSlewRate;
-      boolean fastTurn = drivingMode == DrivingMode.FAST_TURN;
       m_rotLimiter = new ModifiedSlewRateLimiter(
-          fastTurn ? DriveConstants.kRotationalSlewRateFastTurn : DriveConstants.kRotationalIncreaseSlewRate,
-          fastTurn ? DriveConstants.kRotationalSlewRateFastTurn : DriveConstants.kRotationalDecreaseSlewRate,
+          DriveConstants.kRotationalIncreaseSlewRate,
+          DriveConstants.kRotationalDecreaseSlewRate,
           m_currentRotation);
 
-      SmartDashboard.putString("DriveMode", drivingMode.name());
+      SmartDashboard.putString("DriveMode", "SPEED");
+    } else if (drivingMode == DrivingMode.FULL_SPEED) {
+      maxSpeedMetersPerSecond = DriveConstants.kMaxSpeedMetersPerSecondFull;
+      maxAngularSpeed = DriveConstants.kMaxAngularSpeed;
+      rescaleCommandedSpeeds(previousMaxSpeed, previousMaxAngularSpeed);
+
+      m_magIncreaseRateLimit = DriveConstants.kMagnitudeIncreaseSlewRateFull;
+      m_magDecreaseRateLimit = DriveConstants.kMagnitudeDecreaseSlewRateFull;
+      m_rotLimiter = new ModifiedSlewRateLimiter(
+          DriveConstants.kRotationalIncreaseSlewRate,
+          DriveConstants.kRotationalDecreaseSlewRate,
+          m_currentRotation);
+
+      SmartDashboard.putString("DriveMode", "FULL_SPEED");
     } else if (drivingMode == DrivingMode.AGILE) {
       maxSpeedMetersPerSecond = DriveConstants.kMaxSpeedMetersPerSecondAgile;
       maxAngularSpeed = DriveConstants.kMaxAngularSpeedAgile;
@@ -691,7 +698,7 @@ public class DriveSubsystemSRX extends SubsystemBase {
 
   /**
    * getDrivingMode
-   * @return the current drivingMode: SPEED, PRECISION, AGILE or FAST_TURN
+   * @return the current drivingMode: SPEED, PRECISION, AGILE or FULL_SPEED
    */
   public DrivingMode getDrivingMode() {
     return drivingMode;

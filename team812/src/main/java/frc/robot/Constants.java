@@ -400,8 +400,14 @@ public final class Constants {
         public static final double kMagnitudeSlewRateAgile = 10.0; // normalized speed per second, speeding up and braking
         public static final double kRotationalSlewRateAgile = 10.0; // normalized rot per second
 
-        // FAST_TURN DrivingMode: drives exactly like SPEED but reaches full spin (or stops spinning) in ~0.1 s.
-        public static final double kRotationalSlewRateFastTurn = 10.0; // normalized rot per second
+        // Driving Parameters for FULL_SPEED DrivingMode: no speed cap below what the motors can physically do.
+        // This is the no-load wheel speed, so the real robot tops out somewhat lower. Slew rates are scaled so
+        // acceleration and braking in m/s^2 match SPEED mode; braking any harder would skid the tires.
+        public static final double kMaxSpeedMetersPerSecondFull = ModuleConstants.kDriveWheelFreeSpeedMetersPerSecond;
+        public static final double kMagnitudeIncreaseSlewRateFull =
+            kMagnitudeIncreaseSlewRate * kMaxSpeedMetersPerSecond / kMaxSpeedMetersPerSecondFull;
+        public static final double kMagnitudeDecreaseSlewRateFull =
+            kMagnitudeDecreaseSlewRate * kMaxSpeedMetersPerSecond / kMaxSpeedMetersPerSecondFull;
 
         // Heading hold (driver translating with the turn stick centered). Only active with a working gyro.
         public static final double kHeadingHoldP = 3.0; // rad/s of correction per rad of heading error
@@ -422,10 +428,6 @@ public final class Constants {
             new Translation2d(kWheelBase / 2, -kTrackWidth / 2),
             new Translation2d(-kWheelBase / 2, kTrackWidth / 2),
             new Translation2d(-kWheelBase / 2, -kTrackWidth / 2));
-
-        // Fastest any wheel must go to do full SPEED translation and full spin at the same time (m/s).
-        public static final double kFullSpeedPlusSpinWheelSpeed =
-            kMaxSpeedMetersPerSecond + kMaxAngularSpeed * Math.hypot(kWheelBase / 2, kTrackWidth / 2);
 
         // Angular offsets of the modules relative to the chassis in radians (keep 0 when using CANcoder magnet offsets below)
         public static final double kFrontLeftChassisAngularOffset = 0.0;

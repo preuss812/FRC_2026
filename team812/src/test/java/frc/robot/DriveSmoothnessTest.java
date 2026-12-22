@@ -117,24 +117,26 @@ class DriveSmoothnessTest {
   }
 
   @Test
-  void fastTurnSpinsInstantlyAtFullSpeedWithoutSlowingDown() {
-    m_drive.setDrivingMode(DrivingMode.FAST_TURN);
-    runTeleop(1, 1.0, 0.0, 0.0); // translation still ramps exactly like SPEED
-    assertEquals(DT * DriveConstants.kMagnitudeIncreaseSlewRate * DriveConstants.kMaxSpeedMetersPerSecond,
-        vx(), 1e-6);
+  void fullSpeedReachesMotorFreeSpeedWithTheSameAccelerationAsSpeedMode() {
+    double top = ModuleConstants.kDriveWheelFreeSpeedMetersPerSecond;
+    double accelStep = DT * DriveConstants.kMagnitudeIncreaseSlewRate * DriveConstants.kMaxSpeedMetersPerSecond;
+    double brakeStep = DT * DriveConstants.kMagnitudeDecreaseSlewRate * DriveConstants.kMaxSpeedMetersPerSecond;
+    m_drive.setDrivingMode(DrivingMode.FULL_SPEED);
+    runTeleop(1, 1.0, 0.0, 0.0);
+    assertEquals(accelStep, vx(), 1e-6);
+    runTeleop(80, 1.0, 0.0, 0.0);
+    assertEquals(top, vx(), 1e-6);
+    runTeleop(1, 0.0, 0.0, 0.0);
+    assertEquals(top - brakeStep, vx(), 1e-6);
+
+    // Dropping back to SPEED at full speed must slow down smoothly, not jump.
+    runTeleop(10, 1.0, 0.0, 0.0);
+    m_drive.setDrivingMode(DrivingMode.SPEED);
+    runTeleop(1, 1.0, 0.0, 0.0);
+    assertEquals(top - brakeStep, vx(), 1e-6);
+    assertEquals(top - brakeStep, requestedByWheels().vxMetersPerSecond, 1e-6);
     runTeleop(60, 1.0, 0.0, 0.0);
-    for (int i = 0; i < 6; i++) { // 0.12 s
-      runTeleop(1, 1.0, 0.0, 1.0);
-      ChassisSpeeds s = requestedByWheels();
-      assertEquals(DriveConstants.kMaxSpeedMetersPerSecond,
-          Math.hypot(s.vxMetersPerSecond, s.vyMetersPerSecond), 0.01);
-    }
-    assertEquals(DriveConstants.kMaxAngularSpeed, requestedByWheels().omegaRadiansPerSecond, 0.01);
-    for (SwerveModuleState state : m_drive.getRequestedModuleStates()) {
-      assertTrue(Math.abs(state.speedMetersPerSecond) < ModuleConstants.kDriveWheelFreeSpeedMetersPerSecond);
-    }
-    runTeleop(6, 1.0, 0.0, 0.0);
-    assertEquals(0.0, omega(), 1e-6);
+    assertEquals(DriveConstants.kMaxSpeedMetersPerSecond, vx(), 1e-6);
   }
 
   @Test
@@ -153,7 +155,7 @@ class DriveSmoothnessTest {
     assertEquals(DrivingMode.SPEED, m_drive.getDrivingMode());
     for (int loop = 0; loop < 2; loop++) {
       for (DrivingMode expected : new DrivingMode[] {
-          DrivingMode.FAST_TURN, DrivingMode.AGILE, DrivingMode.PRECISION, DrivingMode.SPEED}) {
+          DrivingMode.FULL_SPEED, DrivingMode.AGILE, DrivingMode.PRECISION, DrivingMode.SPEED}) {
         m_drive.cycleDrivingMode();
         assertEquals(expected, m_drive.getDrivingMode());
       }
