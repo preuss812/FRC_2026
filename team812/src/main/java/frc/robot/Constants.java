@@ -45,6 +45,9 @@ public final class Constants {
         // Phoenix 6 status signal update rate (Hz) on the roboRIO 2 built-in 1 Mbps CAN bus.
         // 100 Hz provides 2x oversampling over the 50 Hz (20 ms) TimedRobot loop without saturating CAN.
         public static final double kSwerveStatusSignalFrequencyHz = 100.0;
+        // CANcoder position/velocity rate (Hz). The steer motors close their loop on these over CAN, so
+        // slower updates mean later (shakier) steering corrections. Drop to 100 if CAN use exceeds ~70%.
+        public static final double kSteerFeedbackFrequencyHz = 200.0;
 
         // Set to true ONLY after purchasing and activating Phoenix Pro licenses on all 8 Kraken X60s
         // and 4 CANcoders in Phoenix Tuner X.
@@ -148,6 +151,9 @@ public final class Constants {
 
         public static final int kDriverControllerPort = 2;
         public static final double kDriveDeadband = 0.10;
+        // Stick curves: 0.0 = linear, 1.0 = fully cubic. Higher = finer control near center; full stick is unchanged.
+        public static final double kTranslationCurve = 0.4;
+        public static final double kRotationCurve = 0.5;
     }
 
     /**
@@ -386,6 +392,14 @@ public final class Constants {
         public static final double kRotationalIncreaseSlewRatePM = 0.6; // normalized rot per second
         public static final double kRotationalDecreaseSlewRatePM = 4.0;
         
+        // Heading hold (driver translating with the turn stick centered). Only active with a working gyro.
+        public static final double kHeadingHoldP = 3.0; // rad/s of correction per rad of heading error
+        public static final double kHeadingHoldMaxOmega = 1.0; // rad/s
+        public static final double kHeadingHoldDeadbandRad = Units.degreesToRadians(0.5);
+        public static final double kHeadingHoldSettledRate = Units.degreesToRadians(10.0); // rad/s
+        public static final double kHeadingHoldGiveUpErrorRad = Units.degreesToRadians(20.0);
+        public static final double kHeadingHoldMinSpeedMps = 0.05;
+
         // Chassis configuration
         public static final double kTrackWidth = Units.inchesToMeters(20.25); 
         // Distance between centers of right and left wheels on robot
@@ -593,7 +607,7 @@ public final class Constants {
         public static final double kDrivingS = 0.15;
         public static final double kDrivingV = 12.0 / kDriveWheelFreeSpeedRps;
         public static final double kDrivingA = 0.0;
-        public static final double kDrivingP = 0.15;
+        public static final double kDrivingP = 0.4; // 0.15 let the four wheels drift apart in speed; back off if the drive buzzes
         public static final double kDrivingI = 0.0;
         public static final double kDrivingD = 0.0;
 
@@ -610,7 +624,10 @@ public final class Constants {
         // Steer Kraken X60 Slot 0 gains for Phoenix 6 PositionVoltage (SensorToMechanismRatio = 1.0, ContinuousWrap = true).
         // Units: kS in Volts, kP in Volts / azimuth rotation error, kD in Volts / (azimuth rot/s).
         public static final double kTurningS = 0.10;
-        public static final double kTurningP = 18.0;
+        // 18 was too weak to overcome floor friction for the last ~2-3 deg, so wheels sat slightly off-angle.
+        // A model of this loop settles cleanly at 36 and starts to overshoot around 50. If a wheel
+        // buzzes or shakes on the robot, lower kP toward 25-30 first.
+        public static final double kTurningP = 36.0;
         public static final double kTurningI = 0.0;
         public static final double kTurningD = 0.6;
 

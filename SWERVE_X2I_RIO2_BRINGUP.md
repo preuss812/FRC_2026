@@ -25,7 +25,7 @@ All tunable values referenced below live in `team812/src/main/java/frc/robot/Con
 5. **CAN Utilization Monitoring**:
    - `RioConstants.kSwerveStatusSignalFrequencyHz` is set to **`100.0 Hz`** for the built-in 1 Mbps `"rio"` CAN bus (2x oversampling over the 50 Hz `TimedRobot` loop).
    - Check CAN bus utilization in **Driver Station** or **Phoenix Tuner X** while driving and running all mechanisms simultaneously.
-   - Keep utilization comfortably below **~70%**. If it climbs above 70%, either reduce `kSwerveStatusSignalFrequencyHz` (e.g., to `50.0` Hz) or install a CANivore (see Section 6).
+   - Keep utilization comfortably below **~70%**. If it climbs above 70%, either reduce `kSteerFeedbackFrequencyHz` (to `100.0` Hz) and then `kSwerveStatusSignalFrequencyHz` (e.g., to `50.0` Hz) or install a CANivore (see Section 6).
 
 ---
 
@@ -183,11 +183,11 @@ Once driving reliably on the floor:
    - Update `kBumperWidth`, `kRobotWidth`, and `kRobotLength` to match final bumpers.
 2. **Drive Characterization (SysId)**:
    - Run **WPILib SysId** (quasistatic + dynamic, forward + reverse) on a flat, high-traction surface to measure empirical drive gains (`kS`, `kV`, `kA`) for `VelocityVoltage`.
-   - Enter measured values into `ModuleConstants.kDrivingS`, `kDrivingV`, `kDrivingA`, and tune `kDrivingP` (starting from `0.15`) using step-response plots in AdvantageScope.
+   - Enter measured values into `ModuleConstants.kDrivingS`, `kDrivingV`, `kDrivingA`, and tune `kDrivingP` (starting from `0.4`) using step-response plots in AdvantageScope.
    - Note: `kDrivingV` uses **wheel rotations/sec** (`Volts / (wheel rot/s)`) because `SensorToMechanismRatio = kDrivingMotorReduction`.
 3. **Steer PID Tuning**:
    - Command 90° and 180° step changes in steering angle and log azimuth setpoint vs. measurement.
-   - Tune `ModuleConstants.kTurningP` (default `36.0`), `kTurningD` (default `0.4`), and `kTurningS` (default `0.10`) for snappy convergence with minimal overshoot and no audible buzz. Steer voltage is capped at `kTurningPeakVoltage = 8.0 V` for bring-up safety (can be raised to `10–12 V` once steering direction and PID are verified).
+   - Tune `ModuleConstants.kTurningP` (default `36.0`), `kTurningD` (default `0.6`), and `kTurningS` (default `0.10`) for snappy convergence with minimal overshoot and no audible buzz. Steer voltage is capped at `kTurningPeakVoltage = 8.0 V` for bring-up safety (can be raised to `10–12 V` once steering direction and PID are verified).
 4. **Restore Competition Limits**:
    - After validating steering, odometry, and driver control, raise `DriveConstants.kMaxSpeedMetersPerSecond` from the safe `3.0` m/s offseason default to your desired competition cap (e.g., `4.8`–`5.2` m/s for `X2_12T`), and `DriveConstants.kMaxAngularSpeed` from `2*PI` to `3*PI` rad/s if desired.
    - Re-verify current limits (`kDrivingStatorCurrentLimitAmps`: `80.0 A` free / `100.0 A` Pro; `kTurningStatorCurrentLimitAmps`: `40.0 A` free / `50.0 A` Pro; `kDrivingSupplyCurrentLimitAmps = 60.0` / `40.0` A after `0.5` s) against PDH breaker trip logs during sustained defense/pushing tests.

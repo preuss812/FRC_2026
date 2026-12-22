@@ -9,7 +9,7 @@ package frc.robot;
 
 import com.revrobotics.jni.CANCommonJNI;
 
-import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.util.Units;
@@ -70,6 +70,7 @@ import frc.robot.subsystems.IntakeSubsystem;
 import frc.robot.subsystems.PoseEstimatorSubsystem;
 import frc.robot.subsystems.ShooterSubsystem;
 import frc.utils.PoseEstimatorCamera;
+import frc.utils.StickShaper;
 
 /**
  * This class is where the bulk of the robot should be declared. Since
@@ -176,13 +177,20 @@ public class RobotContainer {
     // The xBox controller left stick controls translation of the robot.
     // The xBox controller right stick controls the direction the robot is facing (spinning).
     m_robotDrive.setDefaultCommand(
-      new RunCommand(
-        () -> m_robotDrive.allianceRelativeDrive(
-            -MathUtil.applyDeadband(m_driverController.getLeftY(), OIConstants.kDriveDeadband),
-            -MathUtil.applyDeadband(m_driverController.getLeftX(), OIConstants.kDriveDeadband),
-            -MathUtil.applyDeadband(m_driverController.getRightX(), OIConstants.kDriveDeadband),
-            true,  true),
-        m_robotDrive)
+      m_robotDrive.startRun(
+        m_robotDrive::resetHeadingHold,
+        () -> {
+          Translation2d translation = StickShaper.shapeTranslation(
+              -m_driverController.getLeftY(),
+              -m_driverController.getLeftX(),
+              OIConstants.kDriveDeadband,
+              OIConstants.kTranslationCurve);
+          double rotation = StickShaper.shapeAxis(
+              -m_driverController.getRightX(),
+              OIConstants.kDriveDeadband,
+              OIConstants.kRotationCurve);
+          m_robotDrive.teleopDrive(translation.getX(), translation.getY(), rotation);
+        })
     );
 
     
