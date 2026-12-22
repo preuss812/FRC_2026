@@ -407,7 +407,7 @@ public final class Constants {
         public static final double kMaxAccelFull = 20.0; // m/s^2, speeding up and braking
         public static final double kMaxSpeedMetersPerSecondFull = ModuleConstants.kDriveWheelFreeSpeedMetersPerSecond;
         public static final double kMagnitudeSlewRateFull = kMaxAccelFull / kMaxSpeedMetersPerSecondFull; // normalized speed per second
-        public static final double kMaxAngularSpeedFull = 3.0 * Math.PI; // radians per second (540 deg/s)
+        public static final double kMaxAngularSpeedFull = 4.0 * Math.PI; // radians per second (720 deg/s; the motors' no-load limit is ~885)
         public static final double kRotationalSlewRateFull = 10.0; // normalized rot per second
 
         // Heading hold (driver translating with the turn stick centered). Only active with a working gyro.
