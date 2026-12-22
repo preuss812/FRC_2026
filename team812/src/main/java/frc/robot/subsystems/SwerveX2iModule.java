@@ -54,8 +54,6 @@ public class SwerveX2iModule {
 
   private final StatusSignal<Angle> m_drivePosition;
   private final StatusSignal<AngularVelocity> m_driveVelocity;
-  private final StatusSignal<Angle> m_steerPosition;
-  private final StatusSignal<AngularVelocity> m_steerVelocity;
   private final StatusSignal<Angle> m_cancoderAbsolutePosition;
   private final StatusSignal<Angle> m_cancoderPosition;
   private final StatusSignal<AngularVelocity> m_cancoderVelocity;
@@ -220,8 +218,6 @@ public class SwerveX2iModule {
     // Cache status signals.
     m_drivePosition = m_drivingMotor.getPosition();
     m_driveVelocity = m_drivingMotor.getVelocity();
-    m_steerPosition = m_turningMotor.getPosition();
-    m_steerVelocity = m_turningMotor.getVelocity();
     m_cancoderAbsolutePosition = m_turningEncoder.getAbsolutePosition();
     m_cancoderPosition = m_turningEncoder.getPosition();
     m_cancoderVelocity = m_turningEncoder.getVelocity();
@@ -232,9 +228,11 @@ public class SwerveX2iModule {
         RioConstants.kSwerveStatusSignalFrequencyHz,
         m_drivePosition,
         m_driveVelocity,
-        m_steerPosition,
-        m_steerVelocity,
-        m_cancoderAbsolutePosition,
+        m_cancoderAbsolutePosition);
+    // The steer motor closes its position loop on these two, so they run faster. The steer motor's own
+    // position/velocity are not used by the robot code and are left off the bus.
+    BaseStatusSignal.setUpdateFrequencyForAll(
+        RioConstants.kSteerFeedbackFrequencyHz,
         m_cancoderPosition,
         m_cancoderVelocity);
     ParentDevice.optimizeBusUtilizationForAll(m_drivingMotor, m_turningMotor, m_turningEncoder);
@@ -283,8 +281,6 @@ public class SwerveX2iModule {
     BaseStatusSignal.refreshAll(
         m_drivePosition,
         m_driveVelocity,
-        m_steerPosition,
-        m_steerVelocity,
         m_cancoderAbsolutePosition,
         m_cancoderPosition,
         m_cancoderVelocity);

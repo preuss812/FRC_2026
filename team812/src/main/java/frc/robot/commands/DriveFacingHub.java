@@ -6,15 +6,16 @@ package frc.robot.commands;
 
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.wpilibj.XboxController;
 import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.Constants.FieldConstants;
 import frc.robot.Constants.OIConstants;
-import frc.robot.Constants.RioConstants;
 import frc.robot.subsystems.AllianceConfigurationSubsystem;
 import frc.robot.subsystems.DriveSubsystemSRX;
 import frc.robot.subsystems.PoseEstimatorSubsystem;
 import frc.utils.PreussAutoDrive;
+import frc.utils.StickShaper;
 
 /* You should consider using the more terse Command factories API instead https://docs.wpilib.org/en/stable/docs/software/commandbased/organizing-command-based.html#defining-commands */
 
@@ -43,11 +44,16 @@ public class DriveFacingHub extends Command {
   // Called every time the scheduler runs while the command is scheduled.
   @Override
   public void execute() {
-    if (!RioConstants.kUseGyro) {
+    if (!m_DriveSubsystemSRX.isGyroHealthy()) {
       return;
     }
-    double x = -MathUtil.applyDeadband(m_XboxController.getLeftY(), OIConstants.kDriveDeadband);
-    double y = -MathUtil.applyDeadband(m_XboxController.getLeftX(), OIConstants.kDriveDeadband);
+    Translation2d stick = StickShaper.shapeTranslation(
+        -m_XboxController.getLeftY(),
+        -m_XboxController.getLeftX(),
+        OIConstants.kDriveDeadband,
+        OIConstants.kTranslationCurve);
+    double x = stick.getX();
+    double y = stick.getY();
     double currentRotation = m_PoseEstimatorSubsystem.getCurrentPose().getRotation().getRadians();
     double desiredRotation;
     Pose2d robotPose = m_PoseEstimatorSubsystem.getCurrentPose();
@@ -71,6 +77,6 @@ public class DriveFacingHub extends Command {
   // Returns true when the command should end.
   @Override
   public boolean isFinished() {
-    return !RioConstants.kUseGyro || Math.abs(m_XboxController.getRightX()) > 0.1;
+    return !m_DriveSubsystemSRX.isGyroHealthy() || Math.abs(m_XboxController.getRightX()) > 0.1;
   }
 }

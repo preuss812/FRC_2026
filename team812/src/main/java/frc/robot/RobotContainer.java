@@ -9,7 +9,7 @@ package frc.robot;
 
 import com.revrobotics.jni.CANCommonJNI;
 
-import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.util.Units;
@@ -30,6 +30,7 @@ import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.robot.Constants.CANConstants;
 import frc.robot.Constants.IntakeConstants;
 import frc.robot.Constants.OIConstants;
+import frc.robot.Constants.RioConstants;
 import frc.robot.Constants.VisionConstants;
 import frc.robot.commands.AgitateIntakeCommand;
 import frc.robot.commands.DriveCircle;
@@ -70,6 +71,7 @@ import frc.robot.subsystems.IntakeSubsystem;
 import frc.robot.subsystems.PoseEstimatorSubsystem;
 import frc.robot.subsystems.ShooterSubsystem;
 import frc.utils.PoseEstimatorCamera;
+import frc.utils.StickShaper;
 
 /**
  * This class is where the bulk of the robot should be declared. Since
@@ -176,13 +178,20 @@ public class RobotContainer {
     // The xBox controller left stick controls translation of the robot.
     // The xBox controller right stick controls the direction the robot is facing (spinning).
     m_robotDrive.setDefaultCommand(
-      new RunCommand(
-        () -> m_robotDrive.allianceRelativeDrive(
-            -MathUtil.applyDeadband(m_driverController.getLeftY(), OIConstants.kDriveDeadband),
-            -MathUtil.applyDeadband(m_driverController.getLeftX(), OIConstants.kDriveDeadband),
-            -MathUtil.applyDeadband(m_driverController.getRightX(), OIConstants.kDriveDeadband),
-            true,  true),
-        m_robotDrive)
+      m_robotDrive.startRun(
+        m_robotDrive::resetHeadingHold,
+        () -> {
+          Translation2d translation = StickShaper.shapeTranslation(
+              -m_driverController.getLeftY(),
+              -m_driverController.getLeftX(),
+              OIConstants.kDriveDeadband,
+              OIConstants.kTranslationCurve);
+          double rotation = StickShaper.shapeAxis(
+              -m_driverController.getRightX(),
+              OIConstants.kDriveDeadband,
+              OIConstants.kRotationCurve);
+          m_robotDrive.teleopDrive(translation.getX(), translation.getY(), rotation);
+        })
     );
 
     
@@ -243,9 +252,9 @@ public class RobotContainer {
       new InstantCommand(()->m_robotDrive.setDrivingMode(DrivingMode.SPEED))
     );
     
-    // Xbox start button puts thte robot in slow/precision driving mode.
+    // Each press of the Xbox back button steps to the next mode: speed -> full speed -> agile -> precision -> speed.
     new JoystickButton(m_driverController, Button.kBack.value).onTrue(
-      new InstantCommand(()->m_robotDrive.setDrivingMode(DrivingMode.PRECISION))
+      new InstantCommand(m_robotDrive::cycleDrivingMode)
     );
 
     // Right bumper puts the robot in a mode where the left stick controls translation but the robot automatically faces the hub.
@@ -303,23 +312,27 @@ public class RobotContainer {
       )
     );
 
-    // D-Pad (POV) drift-free straight / cardinal drive test buttons (hold to move at 1.0 m/s, release to stop)
-    new POVButton(m_driverController, 0).whileTrue(
-      new RunCommand(() -> m_robotDrive.drive(1.0, 0.0, 0.0, false), m_robotDrive)
-          .finallyDo(m_robotDrive::quiesce)
-    );
-    new POVButton(m_driverController, 180).whileTrue(
-      new RunCommand(() -> m_robotDrive.drive(-1.0, 0.0, 0.0, false), m_robotDrive)
-          .finallyDo(m_robotDrive::quiesce)
-    );
-    new POVButton(m_driverController, 270).whileTrue(
-      new RunCommand(() -> m_robotDrive.drive(0.0, 1.0, 0.0, false), m_robotDrive)
-          .finallyDo(m_robotDrive::quiesce)
-    );
-    new POVButton(m_driverController, 90).whileTrue(
-      new RunCommand(() -> m_robotDrive.drive(0.0, -1.0, 0.0, false), m_robotDrive)
-          .finallyDo(m_robotDrive::quiesce)
-    );
+    // Without a gyro the D-Pad drives straight at 1.0 m/s (hold to move, release to stop), which is useful for
+    // testing and tuning. With a gyro the D-Pad turns to a heading instead (see the end of this method).
+    // Only one set may be bound: both need the drivetrain, so the second would cancel the first.
+    if (!RioConstants.kUseGyro) {
+      new POVButton(m_driverController, 0).whileTrue(
+        new RunCommand(() -> m_robotDrive.drive(1.0, 0.0, 0.0, false), m_robotDrive)
+            .finallyDo(m_robotDrive::quiesce)
+      );
+      new POVButton(m_driverController, 180).whileTrue(
+        new RunCommand(() -> m_robotDrive.drive(-1.0, 0.0, 0.0, false), m_robotDrive)
+            .finallyDo(m_robotDrive::quiesce)
+      );
+      new POVButton(m_driverController, 270).whileTrue(
+        new RunCommand(() -> m_robotDrive.drive(0.0, 1.0, 0.0, false), m_robotDrive)
+            .finallyDo(m_robotDrive::quiesce)
+      );
+      new POVButton(m_driverController, 90).whileTrue(
+        new RunCommand(() -> m_robotDrive.drive(0.0, -1.0, 0.0, false), m_robotDrive)
+            .finallyDo(m_robotDrive::quiesce)
+      );
+    }
 
     /*
     // Left Joystick button 11 drives to apriltag 19.  This is just for testing.
@@ -405,14 +418,11 @@ public class RobotContainer {
     // POV buttons to point robot to a given heading where 0 is
     // straight downfield from the driver's perspective.
     // These change depending on blue or red alliance.
-    POVButton   dPad0 = dPadButton(0);
-    POVButton  dPad45 = dPadButton(45);
-    POVButton  dPad90 = dPadButton(90);
-    POVButton dPad135 = dPadButton(135);
-    POVButton dPad180 = dPadButton(180);
-    POVButton dPad225 = dPadButton(225);
-    POVButton dPad270 = dPadButton(270);
-    POVButton dPad315 = dPadButton(315);
+    if (RioConstants.kUseGyro) {
+      for (int heading = 0; heading < 360; heading += 45) {
+        dPadButton(heading);
+      }
+    }
     //Pose2d AT31 = m_poseEstimatorSubsystem.getAprilTagPose(31);
     //Pose2d nearAT31 = new Pose2d(AT31.getX() + Units.inchesToMeters(36), AT31.getY(), new Rotation2d(0.0));
   
