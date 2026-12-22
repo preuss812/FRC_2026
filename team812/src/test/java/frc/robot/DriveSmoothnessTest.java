@@ -117,20 +117,35 @@ class DriveSmoothnessTest {
   }
 
   @Test
-  void fullSpeedReachesMotorFreeSpeedWithTheSameAccelerationAsSpeedMode() {
+  void fullSpeedModeAcceleratesBrakesAndSpinsAsHardAsConfigured() {
     double top = ModuleConstants.kDriveWheelFreeSpeedMetersPerSecond;
-    double accelStep = DT * DriveConstants.kMagnitudeIncreaseSlewRate * DriveConstants.kMaxSpeedMetersPerSecond;
-    double brakeStep = DT * DriveConstants.kMagnitudeDecreaseSlewRate * DriveConstants.kMaxSpeedMetersPerSecond;
+    double step = DT * DriveConstants.kMaxAccelFull;
     m_drive.setDrivingMode(DrivingMode.FULL_SPEED);
     runTeleop(1, 1.0, 0.0, 0.0);
-    assertEquals(accelStep, vx(), 1e-6);
-    runTeleop(80, 1.0, 0.0, 0.0);
+    assertEquals(step, vx(), 1e-6);
+    runTeleop(20, 1.0, 0.0, 0.0); // 0.42 s
     assertEquals(top, vx(), 1e-6);
     runTeleop(1, 0.0, 0.0, 0.0);
-    assertEquals(top - brakeStep, vx(), 1e-6);
+    assertEquals(top - step, vx(), 1e-6);
+    m_drive.stop();
+    runTeleop(6, 0.0, 0.0, 1.0); // 0.12 s
+    assertEquals(DriveConstants.kMaxAngularSpeedFull, omega(), 1e-6);
 
-    // Dropping back to SPEED at full speed must slow down smoothly, not jump.
-    runTeleop(10, 1.0, 0.0, 0.0);
+    // Even doing everything at once, no wheel may be asked for more than the motor can do.
+    for (int i = 0; i < 40; i++) {
+      runTeleop(1, 1.0, 0.0, 1.0);
+      for (SwerveModuleState state : m_drive.getRequestedModuleStates()) {
+        assertTrue(Math.abs(state.speedMetersPerSecond) <= top + 1e-6);
+      }
+    }
+  }
+
+  @Test
+  void droppingFromFullSpeedToSpeedModeSlowsAtTheNormalBrakingRate() {
+    double top = ModuleConstants.kDriveWheelFreeSpeedMetersPerSecond;
+    double brakeStep = DT * DriveConstants.kMagnitudeDecreaseSlewRate * DriveConstants.kMaxSpeedMetersPerSecond;
+    m_drive.setDrivingMode(DrivingMode.FULL_SPEED);
+    runTeleop(40, 1.0, 0.0, 0.0);
     m_drive.setDrivingMode(DrivingMode.SPEED);
     runTeleop(1, 1.0, 0.0, 0.0);
     assertEquals(top - brakeStep, vx(), 1e-6);

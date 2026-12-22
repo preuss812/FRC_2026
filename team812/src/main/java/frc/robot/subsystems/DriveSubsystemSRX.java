@@ -618,7 +618,7 @@ public class DriveSubsystemSRX extends SubsystemBase {
    * setDrivingMode - Select the driving mode for the robot.  The driving mode is SPEED, PRECISION, AGILE or FULL_SPEED.
    * in PRECISION mode the robot will drive and accelerate more slowly and with more control.
    * In AGILE mode the top speed is lower than SPEED but the robot reaches it, and stops, almost instantly.
-   * FULL_SPEED mode accelerates like SPEED but has no speed cap below what the motors can do.
+   * FULL_SPEED mode has no speed cap below what the motors can do, and accelerates, brakes and spins as hard as the tires allow.
    * @param drivingMode - SPEED, PRECISION, AGILE or FULL_SPEED
    * @return the previous drivingMode
    */
@@ -643,14 +643,14 @@ public class DriveSubsystemSRX extends SubsystemBase {
       SmartDashboard.putString("DriveMode", "SPEED");
     } else if (drivingMode == DrivingMode.FULL_SPEED) {
       maxSpeedMetersPerSecond = DriveConstants.kMaxSpeedMetersPerSecondFull;
-      maxAngularSpeed = DriveConstants.kMaxAngularSpeed;
+      maxAngularSpeed = DriveConstants.kMaxAngularSpeedFull;
       rescaleCommandedSpeeds(previousMaxSpeed, previousMaxAngularSpeed);
 
-      m_magIncreaseRateLimit = DriveConstants.kMagnitudeIncreaseSlewRateFull;
-      m_magDecreaseRateLimit = DriveConstants.kMagnitudeDecreaseSlewRateFull;
+      m_magIncreaseRateLimit = DriveConstants.kMagnitudeSlewRateFull;
+      m_magDecreaseRateLimit = DriveConstants.kMagnitudeSlewRateFull;
       m_rotLimiter = new ModifiedSlewRateLimiter(
-          DriveConstants.kRotationalIncreaseSlewRate,
-          DriveConstants.kRotationalDecreaseSlewRate,
+          DriveConstants.kRotationalSlewRateFull,
+          DriveConstants.kRotationalSlewRateFull,
           m_currentRotation);
 
       SmartDashboard.putString("DriveMode", "FULL_SPEED");

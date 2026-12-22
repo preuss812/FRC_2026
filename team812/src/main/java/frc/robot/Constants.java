@@ -401,13 +401,14 @@ public final class Constants {
         public static final double kRotationalSlewRateAgile = 10.0; // normalized rot per second
 
         // Driving Parameters for FULL_SPEED DrivingMode: no speed cap below what the motors can physically do.
-        // This is the no-load wheel speed, so the real robot tops out somewhat lower. Slew rates are scaled so
-        // acceleration and braking in m/s^2 match SPEED mode; braking any harder would skid the tires.
+        // This is the no-load wheel speed, so the real robot tops out somewhat lower. The code asks for about
+        // twice the acceleration the tires can grip, so traction and the motor current limits decide.
+        // If the robot slips, tips or browns out, lower kMaxAccelFull (SPEED mode uses 4.5 up / 9 braking).
+        public static final double kMaxAccelFull = 20.0; // m/s^2, speeding up and braking
         public static final double kMaxSpeedMetersPerSecondFull = ModuleConstants.kDriveWheelFreeSpeedMetersPerSecond;
-        public static final double kMagnitudeIncreaseSlewRateFull =
-            kMagnitudeIncreaseSlewRate * kMaxSpeedMetersPerSecond / kMaxSpeedMetersPerSecondFull;
-        public static final double kMagnitudeDecreaseSlewRateFull =
-            kMagnitudeDecreaseSlewRate * kMaxSpeedMetersPerSecond / kMaxSpeedMetersPerSecondFull;
+        public static final double kMagnitudeSlewRateFull = kMaxAccelFull / kMaxSpeedMetersPerSecondFull; // normalized speed per second
+        public static final double kMaxAngularSpeedFull = 3.0 * Math.PI; // radians per second (540 deg/s)
+        public static final double kRotationalSlewRateFull = 10.0; // normalized rot per second
 
         // Heading hold (driver translating with the turn stick centered). Only active with a working gyro.
         public static final double kHeadingHoldP = 3.0; // rad/s of correction per rad of heading error
